@@ -555,11 +555,11 @@ function bizBars(el, data){
   });
   s+=`</g></svg>`; el.innerHTML=s;
   el.querySelectorAll(".hit").forEach(r=>{const d=data[+r.dataset.i];
-    const html=`<div class="t">${d.label}</div>`+row(C.fed,"Net sales",fmt(d.sales))+row("#5b616b","Cost of goods",fmt(d.vals.cogs))+row("#3a3f47","Expenses",fmt(d.vals.exp))+
+    const html=`<div class="t">${d.label}</div>`+`<div class="r"><span>Gross sales</span><span>${fmt(d.gross)}</span></div><div class="r"><span>Returns</span><span>${d.returns?fmt(-d.returns):"—"}</span></div>`+row(C.fed,"Net sales",fmt(d.sales))+row("#5b616b","Cost of goods",fmt(d.vals.cogs))+row("#3a3f47","Expenses",fmt(d.vals.exp))+
       `<div class="r" style="margin-top:5px;border-top:1px solid #30343c;padding-top:5px"><span>${d.realNet<0?"Loss":"Profit"}</span><span>${fmt(d.realNet)}${d.realNet<0?"":" · "+pct(d.realNet/d.sales)}</span></div>`;
     r.addEventListener("mousemove",e=>showTip(e,html)); r.addEventListener("mouseleave",hideTip); r.addEventListener("touchstart",e=>showTip(e,html),{passive:true});});
 }
-bizBars($("#bizChart"), BY.map(y=>{const c=BD(y).c; return {label:String(y)+ysfx(y), est:!!BD(y).est, realNet:c.net, vals:{net:Math.max(0,c.net), cogs:c.cogs, exp:c.exp}, sales:c.gross-c.returns};}));
+bizBars($("#bizChart"), BY.map(y=>{const c=BD(y).c; return {label:String(y)+ysfx(y), est:!!BD(y).est, realNet:c.net, vals:{net:Math.max(0,c.net), cogs:c.cogs, exp:c.exp}, gross:c.gross, returns:c.returns, sales:c.gross-c.returns};}));
 
 const BYR = BY;
 (function(){
