@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tax History">
+<title>Tax History · 2023–2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07080A; --panel:#111317; --panel2:#171a1f; --border:#23262d;
+    --text:#e6e8eb; --muted:#8b9099; --dim:#5d626b;
+    --accent:#2F9BFF; --amber:#E3A04F;
+    --s-fed:#2f9bff; --s-oh:#e76624; --s-sd:#00a888;
+    --good:#2F9BFF; --owe:#E3A04F;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Nunito Sans",Avenir,"Avenir Next",system-ui,sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 60px}
+  header h1{font-size:26px;font-weight:700;margin:0 0 2px;letter-spacing:-.2px}
+  header p{margin:0;color:var(--muted)}
+  .banner{background:var(--amber);color:#1a1205;border-radius:10px;padding:10px 14px;margin:16px 0 4px;font-weight:600;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+  .banner b{font-weight:700}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:700;margin:34px 0 12px}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px}
+  .grid{display:grid;gap:12px}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  @media (max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi .label{color:var(--muted);font-size:13px}
+  .kpi .val{font-size:30px;font-weight:600;letter-spacing:-.3px;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+  .kpi .delta{font-size:13px;color:var(--muted)}
+  .up{color:var(--owe)} .down{color:var(--good)}
+  .two{grid-template-columns:1.25fr 1fr}
+  @media (max-width:860px){.two{grid-template-columns:1fr}}
+  .chart-title{font-weight:700;font-size:16px;margin:0 0 2px}
+  .chart-sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+  svg text{font-family:inherit}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+  th,td{white-space:nowrap;padding:8px 6px;text-align:right;border-bottom:1px solid var(--border)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+  tr.total td{font-weight:700;border-bottom:none}
+  tr.sub td{color:var(--muted)}
+  .pill{display:inline-block;white-space:nowrap;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700}
+  .pill.ref{background:rgba(47,155,255,.15);color:var(--good)}
+  .pill.owe{background:rgba(227,160,79,.16);color:var(--owe)}
+  .pill.est{background:#23262d;color:var(--muted)}
+  .cards{grid-template-columns:1fr 1fr}
+  @media (max-width:760px){.cards{grid-template-columns:1fr}}
+  .card h3{margin:0 0 4px;font-size:17px;font-weight:700}
+  .card .big{font-size:14px;color:var(--muted);margin-bottom:10px}
+  .card ul{margin:0;padding-left:18px}
+  .card li{margin:6px 0}
+  .card li b{font-weight:700;color:var(--text)}
+  .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{background:var(--panel2);border:1px solid var(--border);color:var(--muted);padding:7px 16px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#04121f}
+  .detail{grid-template-columns:repeat(3,1fr)}
+  @media (max-width:900px){.detail{grid-template-columns:1fr}}
+  .detail h4{margin:0 0 6px;font-size:14px;font-weight:700}
+  .detail td,.detail th{padding:6px 4px;font-size:13.5px}
+  .note{color:var(--muted);font-size:13px;margin-top:10px}
+  #tip{position:fixed;pointer-events:none;background:#1c1f25;border:1px solid #30343c;border-radius:10px;padding:9px 11px;font-size:13px;opacity:0;transition:opacity .1s;z-index:10;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  #tip .t{font-weight:700;margin-bottom:4px}
+  #tip .r{display:flex;justify-content:space-between;gap:16px;font-variant-numeric:tabular-nums}
+  #tip .r span:first-child{display:flex;align-items:center;gap:6px;color:var(--muted)}
+  .hit{cursor:pointer}
+  .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--border);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+  .seg button{background:none;border:0;color:var(--muted);font:inherit;font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer}
+  .seg button.on{background:var(--accent);color:#04121f}
+  .ctl{margin:14px 0 4px}
+  .ctl .hd{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:6px}
+  .ctl .hd b{font-weight:700;font-variant-numeric:tabular-nums}
+  .ctl .hint{color:var(--muted);font-size:12.5px;margin-top:3px}
+  input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+  .fc{grid-template-columns:1fr 1.15fr}
+  @media (max-width:860px){.fc{grid-template-columns:1fr}}
+  .hero{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin:2px 0 12px}
+  .hero .val{font-size:38px;font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .save{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .save>div{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px}
+  .save .l{color:var(--muted);font-size:12px}
+  .save .v{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--good)}
+  .flow td{padding:7px 6px}
+  .flow .bar{height:12px;border-radius:0 4px 4px 0;background:#3a3f48;min-width:2px}
+  .flow tr.keep .bar{background:var(--accent)}
+  .flow tr.keep td{font-weight:700}
+  .flow .bcell{width:42%}
+  @media (max-width:600px){.flow .bcell{width:30%}}
+  .view{display:none;animation:fade .18s ease}
+  .view.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  h2.first{margin-top:18px}
+  .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 82%,transparent);padding:calc(10px + env(safe-area-inset-top)) 0 10px;margin-top:calc(-20px - env(safe-area-inset-top))}
+  header h1{font-size:22px}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:2px;background:rgba(17,19,23,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--border);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar button{flex:1;max-width:130px;background:none;border:0;color:var(--muted);font:inherit;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:10px;cursor:pointer}
+  .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar button.on{color:var(--accent)}
+  .rtype{display:none;margin-bottom:12px}
+  .mini{display:none}
+  @media (max-width:900px){
+    .rtype{display:inline-flex}
+    .detail[data-i="0"]>.panel:not(:nth-child(1)),.detail[data-i="1"]>.panel:not(:nth-child(2)),.detail[data-i="2"]>.panel:not(:nth-child(3)){display:none}
+  }
+  @media (max-width:860px){
+    .mini{display:flex;justify-content:space-between;align-items:center;position:sticky;top:calc(74px + env(safe-area-inset-top));z-index:4;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-variant-numeric:tabular-nums;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+    .mini b{font-size:20px;font-weight:600}
+    .mini span{color:var(--muted);font-size:13px}
+  }
+  .grid>*{min-width:0}
+  .panel{overflow-x:auto}
+  .panel table{min-width:100%}
+  .dsplit{display:flex;height:22px;border-radius:6px;overflow:hidden;gap:2px;margin:6px 0 16px}
+  .dsplit div{height:100%}
+  .dlegend{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .dlegend .c{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+  .dlegend .l{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-bottom:2px}
+  .dlegend .a{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  .dgroup{margin-top:12px}
+  .dgroup .gh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .dgroup .gh b{font-size:16px;font-weight:700}
+  .dgroup .gh span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+  .drow{padding:10px 0;border-top:1px solid var(--border)}
+  .drow:first-of-type{border-top:none}
+  .drow .t{display:flex;justify-content:space-between;gap:12px;font-size:16px}
+  .drow .t span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+  .drow .b{display:flex;align-items:center;gap:10px;margin-top:6px}
+  .drow .track{flex:1;height:6px;background:#1e2127;border-radius:3px;overflow:hidden}
+  .drow .fill{height:100%;border-radius:3px}
+  .drow .cents{color:var(--muted);font-size:13px;width:34px;text-align:right;font-variant-numeric:tabular-nums}
+  .bsum{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+  .bsum .l{color:var(--muted);font-size:13px}
+  .bsum .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+  .bsum .s{color:var(--muted);font-size:13px}
+  .bphase{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .bphase>div{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px}
+  td.tot,th.tot{background:#171a1f;font-weight:600}
+  .detail table{table-layout:fixed;width:100%}
+  .detail td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+  .detail td:first-child{width:58%}
+  .detail td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .detail .panel{overflow-x:hidden}
+  header{position:sticky}
+  .databtn{position:absolute;right:0;top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--border);color:var(--text);font:inherit;font-size:14px;font-weight:600;padding:5px 11px;border-radius:999px;cursor:pointer}
+  .databtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+  .sheet[hidden]{display:none}
+  .sheet-card{background:var(--panel);border:1px solid var(--border);border-radius:18px 18px 0 0;width:100%;max-width:520px;padding:18px 18px calc(22px + env(safe-area-inset-bottom))}
+  @media (min-width:700px){.sheet{align-items:center}.sheet-card{border-radius:18px}}
+  .sheet-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .sheet-hd b{font-size:18px}
+  .sheet-hd button{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:4px 8px}
+  .sheet-status{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  .sbtn{display:block;width:100%;text-align:center;background:var(--panel2);border:1px solid var(--border);color:var(--text);font:inherit;font-weight:600;font-size:15px;padding:12px;border-radius:12px;cursor:pointer;box-sizing:border-box}
+  .sbtn[hidden]{display:none}
+  .sbtn.primary{background:var(--accent);border-color:var(--accent);color:#04121f}
+  .sbtn.danger{color:#E5484D;margin-top:6px}
+  .sheet-hint{color:var(--muted);font-size:12.5px;margin:6px 2px 14px}
+  .sheet-msg{font-size:13.5px;margin:8px 2px 0;min-height:1em}
+  .welcome h1{font-size:28px;margin:8px 0 6px}
+  .welcome>p{color:var(--muted);margin:0 0 18px}
+  .welcome[hidden]{display:none}
+  body.nodata header,body.nodata .view,body.nodata .tabbar{display:none!important}
+  footer{color:var(--dim);font-size:12px;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="welcome" id="welcome" hidden>
+    <h1>Tax History</h1>
+    <p>Your multi-year federal, Ohio and school district tax history, with a business view and a forecast.</p>
+    <div class="panel">
+      <p class="chart-title">No data on this device yet</p>
+      <p class="chart-sub">Import the .json file you exported (for example from Files or iCloud Drive). It stays on this device only and is never uploaded.</p>
+      <label class="sbtn primary" for="welcomeImport">Import data…</label>
+      <input type="file" id="welcomeImport" accept=".json,application/json" hidden>
+      <p class="sheet-msg" id="welcomeMsg"></p>
+    </div>
+  </div>
+  <header>
+    <button class="databtn" id="dataBtn" aria-label="Export or import data"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Data</button>
+    <h1>Tax History</h1>
+    <p id="subTitle">Federal · Ohio · school district</p>
+  </header>
+  <section class="view" id="v-f26" data-title="2026 forecast">
+  <h2 class="first">2026 forecast <span style="text-transform:none;letter-spacing:0;font-weight:600" id="tAsOf"></span></h2>
+  <div class="mini" id="fMini"></div>
+  <div class="grid fc">
+    <div class="panel">
+      <p class="chart-title">Adjust the scenario</p>
+      <p class="chart-sub" id="tPaySource"></p>
+      <div class="ctl"><div class="hd"><span>Filing status</span></div>
+        <div class="seg" id="fStatus">
+          <button data-v="single" class="on">Single</button><button data-v="singledep">Single + dependent</button><button data-v="hoh">Head of household</button>
+        </div>
+        <div class="hint" id="statusHint"></div>
+      </div>
+      <div class="ctl"><div class="hd"><span id="tBizLabel">Business profit</span><b id="vBiz"></b></div>
+        <input type="range" id="sBiz" min="0" max="16000" step="100" value="8000">
+        <div class="hint" id="tBizHint"></div></div>
+      <div class="ctl"><div class="hd"><span>Extra 401(k) on the last 2 paychecks</span><b id="vK"></b></div>
+        <input type="range" id="sK" min="0" max="7000" step="100" value="0">
+        <div class="hint" id="kHint"></div></div>
+      <div class="ctl"><div class="hd"><span id="tSepLabel">SEP-IRA contribution (business)</span><b id="vSep"></b></div>
+        <input type="range" id="sSep" min="0" max="1500" step="50" value="0">
+        <div class="hint" id="sepHint"></div></div>
+    </div>
+    <div class="panel">
+      <p class="chart-title">Projected result at filing</p>
+      <div class="hero"><div class="val" id="fNet"></div><div class="chart-sub" id="fNetSub" style="margin:0"></div></div>
+      <table id="fTable"></table>
+      <div class="save">
+        <div><div class="l">401(k) saves</div><div class="v" id="svK"></div></div>
+        <div><div class="l">SEP saves</div><div class="v" id="svSep"></div></div>
+        <div><div class="l">Total tax saved</div><div class="v" id="svT"></div></div>
+      </div>
+      <p class="note" id="fNote"></p>
+    </div>
+  </div>
+
+  </section>
+  <section class="view" id="v-dol" data-title="Where it goes">
+  <h2 class="first">2026 dollars</h2>
+  <div class="panel">
+    <p class="chart-title">Where your 2026 income goes</p>
+    <p class="chart-sub" id="flowSub"></p>
+    <div class="dsplit" id="dsplit"></div>
+    <div class="dlegend" id="dlegend"></div>
+  </div>
+  <div id="dgroups"></div>
+  <p class="note" style="margin-top:12px">Uses the tax you'll actually owe, not what was withheld. Updates when you move the sliders on the 2026 tab.</p>
+
+  </section>
+  <section class="view" id="v-his" data-title="History">
+  <h2 class="first">Income tax, all three returns</h2>
+  <div class="grid two">
+    <div class="panel">
+      <p class="chart-title">Total income tax by year</p>
+      <p class="chart-sub">Federal (incl. self-employment tax) + Ohio + school district · * joint return</p>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--s-fed)"></i>Federal</span>
+        <span><i class="sw" style="background:var(--s-oh)"></i>Ohio</span>
+        <span><i class="sw" style="background:var(--s-sd)"></i>School district</span>
+      </div>
+      <div id="taxChart"></div>
+    </div>
+    <div class="panel">
+      <p class="chart-title">Tax vs. withholding</p>
+      <p class="chart-sub">What each return settled to at filing</p>
+      <table id="resultsTable"></table>
+      <p class="note" id="tResultsNote">Blue = refund, amber = owed.</p>
+    </div>
+  </div>
+
+  <h2>What changed</h2>
+  <div class="grid cards" id="changes"></div>
+
+  </section>
+  <section class="view" id="v-biz" data-title="Business">
+  <h2 class="first" id="tBizName">Business</h2>
+  <div class="panel" id="bizSum" style="margin-bottom:12px"></div>
+  <div class="grid two">
+    <div class="panel">
+      <p class="chart-title">Where each sales dollar went</p>
+      <p class="chart-sub">Bar height = net sales. Losses drop below zero. Tap a bar for details.</p>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--s-fed)"></i>Profit</span>
+        <span><i class="sw" style="background:#5b616b"></i>Cost of goods</span>
+        <span><i class="sw" style="background:#3a3f47"></i>Expenses</span>
+        <span><i class="sw" style="background:#E5484D"></i>Loss</span>
+      </div>
+      <div id="bizChart"></div>
+    </div>
+    <div class="panel">
+      <p class="chart-title">Business numbers</p>
+      <p class="chart-sub">Schedule C, plus what the profit cost in tax</p>
+      <table id="bizTable"></table>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:12px">
+    <p class="chart-title">Expenses by category</p>
+    <p class="chart-sub">Schedule C, Part II and Part V</p>
+    <table id="expTable"></table>
+  </div>
+
+  </section>
+  <section class="view" id="v-ret" data-title="Returns">
+  <h2 class="first">Year detail</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="seg rtype" id="rtype"><button data-i="0" class="on">Federal</button><button data-i="1">Ohio</button><button data-i="2">School district</button></div>
+  <div class="grid detail" id="detail"></div>
+
+  <h2>Deductions</h2>
+  <div class="panel">
+    <table id="dedTable"></table>
+    <p class="note" id="tDedNote"></p>
+  </div>
+
+  <footer id="tFooter">Not tax advice.</footer>
+  </section>
+</div>
+<nav class="tabbar" id="tabbar">
+  <button data-v="f26" class="on"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>2026</span></button>
+  <button data-v="dol"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg><span>Dollars</span></button>
+  <button data-v="his"><svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V6M15 20v-9M20 20V8"/></svg><span>History</span></button>
+  <button data-v="biz"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></svg><span>Business</span></button>
+  <button data-v="ret"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><span>Returns</span></button>
+</nav>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-label="Your data">
+    <div class="sheet-hd"><b>Your data</b><button id="sheetX" aria-label="Close">✕</button></div>
+    <p class="sheet-status" id="dataStatus"></p>
+    <button class="sbtn primary" id="btnExport">Export all data</button>
+    <button class="sbtn" id="btnCopy" style="margin-top:8px">Copy data instead</button>
+    <p class="sheet-hint">Saves one .json file with every year, the business history and your 2026 forecast settings. Keep it private: it holds your tax figures.</p>
+    <label class="sbtn" for="fileImport">Import data…</label>
+    <input type="file" id="fileImport" accept=".json,application/json" hidden>
+    <p class="sheet-hint">Replaces what the app shows with a file you exported earlier.</p>
+    <button class="sbtn danger" id="btnReset" hidden>Go back to the original data</button>
+    <p class="sheet-msg" id="dataMsg"></p>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+/* ---------- data: imported on this device (or embedded in a private copy) ---------- */
+const STORE_KEY = "taxhist.data.v1";
+function loadSaved(){
+  try { const t = localStorage.getItem(STORE_KEY); if (t) return JSON.parse(t); } catch(e){}
+  try { if (window.name.startsWith("taxhist:")) return JSON.parse(window.name.slice(8)); } catch(e){}
+  return null;
+}
+const SAVED = loadSaved();
+const EMBEDDED = /*__EMBEDDED_DATA__*/null;
+const DATA = SAVED || EMBEDDED;
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const richText = t => esc(t).replace(/&lt;(\/?)b&gt;/g, "<$1b>");   // allow <b> only
+
+function persistData(data){
+  const text = JSON.stringify(data);
+  try { localStorage.setItem(STORE_KEY, text); window.name = ""; return; } catch(e){}
+  window.name = "taxhist:" + text;   // fallback: kept for this tab only
+}
+function validData(data){
+  const ys = data && data.years && typeof data.years === "object" ? Object.keys(data.years) : [];
+  return data && data.app === "Tax History" && ys.length > 0 &&
+    ys.every(y => /^\d{4}$/.test(y) && typeof data.years[y].fedTax === "number" && data.years[y].oh && data.years[y].sd && data.years[y].c);
+}
+async function importFile(f, msgEl){
+  const fail = t => { msgEl.style.color = "#E5484D"; msgEl.textContent = t; };
+  let data;
+  try { data = JSON.parse(await f.text()); } catch(err){ return fail("That file isn't valid JSON."); }
+  if (!validData(data)) return fail("This doesn't look like a Tax History export, so nothing was changed.");
+  const ys = Object.keys(data.years), nb = data.bizOnly ? Object.keys(data.bizOnly).length : 0;
+  if (DATA && !confirm(`Replace the app's data with this file?\n\n${ys.length} tax years (${Math.min(...ys)}–${Math.max(...ys)}), ${nb} business-only years.`)) return;
+  persistData(data);
+  location.reload();
+}
+
+if (!DATA) {
+  document.body.classList.add("nodata");
+  $("#welcome").hidden = false;
+  $("#welcomeImport").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) importFile(f, $("#welcomeMsg")); });
+} else {
+const TXT = DATA.text || {};
+const D = DATA.years;
+const Y = Object.keys(D).map(Number).sort((a,b)=>b-a);
+const C = {fed:"#2f9bff", oh:"#e76624", sd:"#00a888"};
+const fmt = n => n==null ? "—" : (n<0?"−":"") + "$" + Math.abs(Math.round(n)).toLocaleString("en-US");
+const fmtK = n => "$" + (n/1000).toFixed(1).replace(/\.0$/,"") + "k";
+const pct = n => (n*100).toFixed(1).replace("-","−") + "%";
+const allIn = y => D[y].fedTax + D[y].oh.tax + D[y].sd.tax;
+const resultPill = (v, est) => v==null ? `<span class="pill est">${est?"pending":"—"}</span>` :
+  v>0 ? `<span class="pill ref">+${fmt(v)}</span>` : v<0 ? `<span class="pill owe">${fmt(v)}</span>` : `<span class="pill est">$0</span>`;
+
+/* ---------- tooltip ---------- */
+const tip = $("#tip");
+function showTip(e, html){ tip.innerHTML = html; tip.style.opacity = 1; moveTip(e); }
+function moveTip(e){
+  const p = e.touches ? e.touches[0] : e;
+  let x = p.clientX + 14, y = p.clientY + 14;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  if (x + w > innerWidth - 8) x = p.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = p.clientY - h - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip(){ tip.style.opacity = 0; }
+const row = (c, label, v) => `<div class="r"><span><i class="sw" style="background:${c}"></i>${label}</span><span>${v}</span></div>`;
+
+/* ---------- stacked bar helper ---------- */
+function stackedBars(el, data, keys, opts){
+  const W = 520, H = 280, m = {t:28, r:10, b:30, l:48};
+  const iw = W-m.l-m.r, ih = H-m.t-m.b;
+  const max = opts.max;
+  const sy = v => ih - v/max*ih;
+  const bw = Math.min(90, iw/data.length*0.5), gap = iw/data.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${opts.label}"><g transform="translate(${m.l},${m.t})">`;
+  for (let t=0; t<=max; t+=opts.step){
+    s += `<line x1="0" x2="${iw}" y1="${sy(t)}" y2="${sy(t)}" stroke="#23262d" stroke-width="1"/>`;
+    s += `<text x="-8" y="${sy(t)+4}" text-anchor="end" font-size="11" fill="#8b9099">${fmtK(t)}</text>`;
+  }
+  data.forEach((d,i)=>{
+    const cx = gap*i + gap/2, x = cx - bw/2;
+    let acc = 0;
+    keys.forEach((k,j)=>{
+      const v = d.vals[k.key];
+      const y0 = sy(acc), y1 = sy(acc+v);
+      const h = Math.max(0, y0-y1 - (j>0?2:0));
+      const top = j===keys.length-1;
+      const r = top ? 4 : 0;
+      // top segment: rounded top corners only
+      if (top){
+        s += `<path d="M${x},${y0 - (j>0?2:0)} V${y1+r} Q${x},${y1} ${x+r},${y1} H${x+bw-r} Q${x+bw},${y1} ${x+bw},${y1+r} V${y0-(j>0?2:0)} Z" fill="${k.color}" ${d.est&&k.key==="sd"?'fill-opacity=".45" stroke="'+k.color+'" stroke-dasharray="3 2"':""}/>`;
+      } else {
+        s += `<rect x="${x}" y="${y1}" width="${bw}" height="${h}" fill="${k.color}"/>`;
+      }
+      acc += v;
+    });
+    const tv = opts.total ? opts.total(d) : acc; const many = data.length > 7;
+    s += `<text x="${cx}" y="${sy(acc)-8}" text-anchor="middle" font-size="${many?11:13}" font-weight="600" fill="#e6e8eb">${many?fmtK(tv):fmt(tv)}${d.est?"*":""}</text>`;
+    s += `<text x="${cx}" y="${ih+20}" text-anchor="middle" font-size="12" fill="#8b9099">${data.length>12?"'"+d.label.slice(2):d.label}</text>`;
+    s += `<rect class="hit" data-i="${i}" x="${cx-gap/2}" y="0" width="${gap}" height="${ih}" fill="transparent"/>`;
+  });
+  s += `</g></svg>`;
+  el.innerHTML = s;
+  el.querySelectorAll(".hit").forEach(r=>{
+    const d = data[+r.dataset.i];
+    const html = `<div class="t">${d.label}</div>` + keys.slice().reverse().map(k=>row(k.color,k.name,fmt(d.vals[k.key]) + (d.est&&k.key==="sd"?" (est.)":""))).join("") + (opts.extra?opts.extra(d):"");
+    r.addEventListener("mousemove", e=>showTip(e,html));
+    r.addEventListener("mouseleave", hideTip);
+    r.addEventListener("touchstart", e=>showTip(e,html), {passive:true});
+  });
+}
+document.addEventListener("touchstart", e=>{ if(!e.target.classList.contains("hit")) hideTip(); }, {passive:true});
+
+/* ---------- tax chart ---------- */
+stackedBars($("#taxChart"),
+  Y.map(y=>({label:String(y)+(D[y].joint?"*":""), est:D[y].sd.est, vals:{fed:D[y].fedTax, oh:D[y].oh.tax, sd:D[y].sd.tax}, agi:D[y].agi})),
+  [{key:"fed",name:"Federal",color:C.fed},{key:"oh",name:"Ohio",color:C.oh},{key:"sd",name:"School district",color:C.sd}],
+  {max:55000, step:10000, label:"Total income tax by year",
+   extra:d=>{const t=d.vals.fed+d.vals.oh+d.vals.sd; return `<div class="r" style="margin-top:5px;border-top:1px solid #30343c;padding-top:5px"><span>Total</span><span>${fmt(t)}</span></div><div class="r"><span>Share of AGI</span><span>${pct(t/d.agi)}</span></div>`;}});
+
+/* ---------- results table ---------- */
+(function(){
+  let h = `<tr><th></th>${Y.map(y=>`<th>${y}</th>`).join("")}</tr>`;
+  const line = (lab, f, cls="") => `<tr class="${cls}"><td>${lab}</td>${Y.map(y=>`<td>${f(D[y])}</td>`).join("")}</tr>`;
+  h += line("Federal tax", d=>fmt(d.fedTax));
+  h += line("Withheld", d=>fmt(d.fedWH), "sub");
+  h += line("Result", d=>resultPill(-d.fedResult < 0 ? d.fedResult : d.fedResult));
+  h += line("Ohio tax", d=>fmt(d.oh.tax));
+  h += line("Withheld", d=>fmt(d.oh.wh), "sub");
+  h += line("Result", d=>resultPill(d.oh.result));
+  h += line("School district tax", d=>fmt(d.sd.tax) + (d.sd.est?"*":""));
+  h += line("Withheld", d=>fmt(d.sd.wh), "sub");
+  h += line("Result", d=>resultPill(d.sd.result, d.sd.est));
+  h += line("Net, all returns", d=>d.sd.result==null ? resultPill(d.fedResult+d.oh.result) + '<div class="note" style="margin:2px 0 0">fed + Ohio</div>' : resultPill(d.fedResult+d.oh.result+d.sd.result), "total");
+  $("#resultsTable").innerHTML = h;
+})();
+
+/* ---------- what changed ---------- */
+$("#changes").innerHTML = (DATA.changes||[]).map(c=>`<div class="panel card"><h3>${esc(c.h)}</h3><div class="big">${esc(c.big)}</div><ul>${(c.items||[]).map(x=>`<li>${richText(x)}</li>`).join("")}</ul></div>`).join("");
+if (!(DATA.changes||[]).length) { const h=$("#changes").previousElementSibling; if (h) h.hidden = true; }
+
+/* ---------- business-only years (Schedule C only; not in tax totals) ---------- */
+const BIZ_ONLY = DATA.bizOnly || {};
+const BY = [...Object.keys(BIZ_ONLY).map(Number), ...Y].sort((a,b)=>b-a);
+const BD = y => D[y] || BIZ_ONLY[y];
+
+/* ---------- business summary ---------- */
+(function(){
+  const rows = BY.map(y=>({y, sales:BD(y).c.gross-BD(y).c.returns, net:BD(y).c.net}));
+  const sum = (a,f)=>a.reduce((t,x)=>t+f(x),0);
+  const best = k => rows.reduce((a,b)=>b[k]>a[k]?b:a);
+  const early = rows.filter(r=>r.y<=2017), late = rows.filter(r=>r.y>=2018);
+  const bs = best("sales"), bp = best("net");
+  const sign = v => (v<0?"−":"+") + fmt(Math.abs(v)).replace("−","");
+  $("#bizSum").innerHTML = `
+    <p class="chart-title">${Math.min(...BY)}–${Math.max(...BY)} totals · ${BY.length} years</p>
+    <div class="bsum" style="margin-top:10px">
+      <div><div class="l">Net sales</div><div class="v">${fmt(sum(rows,r=>r.sales))}</div><div class="s">avg ${fmt(sum(rows,r=>r.sales)/rows.length)}/yr</div></div>
+      <div><div class="l">Profit</div><div class="v">${fmt(sum(rows,r=>r.net))}</div><div class="s">${pct(sum(rows,r=>r.net)/sum(rows,r=>r.sales))} of sales</div></div>
+      <div><div class="l">Best sales year</div><div class="v">${bs.y}</div><div class="s">${fmt(bs.sales)}</div></div>
+      <div><div class="l">Best profit year</div><div class="v">${bp.y}</div><div class="s">${fmt(bp.net)}</div></div>
+    </div>
+    <div class="bphase">
+      <div><div class="l" style="color:var(--muted);font-size:13px">${Math.min(...early.map(r=>r.y))}–2017 · building</div><div style="font-size:20px;font-weight:600;color:#E5484D">${sign(sum(early,r=>r.net))}</div></div>
+      <div><div class="l" style="color:var(--muted);font-size:13px">2018–${Math.max(...late.map(r=>r.y))} · profitable</div><div style="font-size:20px;font-weight:600;color:var(--good)">${sign(sum(late,r=>r.net))}</div></div>
+    </div>`;
+})();
+/* ---------- business chart ---------- */
+
+function bizBars(el, data){
+  const W=520,H=300,m={t:26,r:10,b:30,l:48}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const top=40000, bot=-10000, sy=v=>(top-v)/(top-bot)*ih;
+  const gap=iw/data.length, bw=Math.min(28,gap*0.62);
+  const sales=data.map(d=>d.sales);
+  const iMax=sales.indexOf(Math.max(...sales));
+  const rest=sales.slice(1); const iMin=1+rest.indexOf(Math.min(...rest));
+  const lab={has:i=>i%2===0};
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Photography sales split"><g transform="translate(${m.l},${m.t})">`;
+  for(let t=bot;t<=top;t+=10000){
+    s+=`<line x1="0" x2="${iw}" y1="${sy(t)}" y2="${sy(t)}" stroke="${t===0?"#5d626b":"#23262d"}" stroke-width="1"/>`;
+    s+=`<text x="-8" y="${sy(t)+4}" text-anchor="end" font-size="11" fill="#8b9099">${t<0?"−"+fmtK(-t):fmtK(t)}</text>`;
+  }
+  data.forEach((d,i)=>{
+    const cx=gap*i+gap/2, x=cx-bw/2, loss=d.realNet<0;
+    const segs=loss?[["cogs",d.vals.cogs,"#5b616b"],["exp",d.sales-d.vals.cogs,"#3a3f47"]]
+                   :[["net",d.realNet,C.fed],["cogs",d.vals.cogs,"#5b616b"],["exp",d.vals.exp,"#3a3f47"]];
+    let acc=0;
+    segs.forEach(([k,v,col],j)=>{
+      const y1=sy(acc+v), y0=sy(acc), last=j===segs.length-1, gapPx=j>0?2:0, r=last?4:0;
+      if(last) s+=`<path d="M${x},${y0-gapPx} V${y1+r} Q${x},${y1} ${x+r},${y1} H${x+bw-r} Q${x+bw},${y1} ${x+bw},${y1+r} V${y0-gapPx} Z" fill="${col}"/>`;
+      else s+=`<rect x="${x}" y="${y1}" width="${bw}" height="${Math.max(0,y0-y1-gapPx)}" fill="${col}"/>`;
+      acc+=v;
+    });
+    if(loss){ const y0=sy(0)+2, y1=sy(d.realNet), r=4;
+      s+=`<path d="M${x},${y0} V${y1-r} Q${x},${y1} ${x+r},${y1} H${x+bw-r} Q${x+bw},${y1} ${x+bw},${y1-r} V${y0} Z" fill="#E5484D"/>`; }
+    if(lab.has(i)) s+=`<text x="${cx}" y="${sy(d.sales)-7}" text-anchor="middle" font-size="12" font-weight="600" fill="#e6e8eb">${fmtK(d.sales)}</text>`;
+    s+=`<text x="${cx}" y="${ih+20}" text-anchor="middle" font-size="11" fill="#8b9099">'${d.label.slice(2,4)}</text>`;
+    s+=`<rect class="hit" data-i="${i}" x="${cx-gap/2}" y="0" width="${gap}" height="${ih}" fill="transparent"/>`;
+  });
+  s+=`</g></svg>`; el.innerHTML=s;
+  el.querySelectorAll(".hit").forEach(r=>{const d=data[+r.dataset.i];
+    const html=`<div class="t">${d.label}</div>`+row(C.fed,"Net sales",fmt(d.sales))+row("#5b616b","Cost of goods",fmt(d.vals.cogs))+row("#3a3f47","Expenses",fmt(d.vals.exp))+
+      `<div class="r" style="margin-top:5px;border-top:1px solid #30343c;padding-top:5px"><span>${d.realNet<0?"Loss":"Profit"}</span><span>${fmt(d.realNet)}${d.realNet<0?"":" · "+pct(d.realNet/d.sales)}</span></div>`;
+    r.addEventListener("mousemove",e=>showTip(e,html)); r.addEventListener("mouseleave",hideTip); r.addEventListener("touchstart",e=>showTip(e,html),{passive:true});});
+}
+bizBars($("#bizChart"), BY.map(y=>{const c=BD(y).c; return {label:String(y)+(BIZ_ONLY[y]?"†":""), realNet:c.net, vals:{net:Math.max(0,c.net), cogs:c.cogs, exp:c.exp}, sales:c.gross-c.returns};}));
+
+const BYR = BY;
+(function(){
+  const sumOf = f => BY.reduce((t,y)=>t+(f(BD(y))||0),0);
+  const line = (lab, f, cls="", tot="") => `<tr class="${cls}"><td>${lab}</td><td class="tot">${tot}</td>${BYR.map(y=>`<td>${f(BD(y))}</td>`).join("")}</tr>`;
+  const net = d=>d.c.gross-d.c.returns;
+  const TS = sumOf(net), TP = sumOf(d=>d.c.net);
+  let h = `<tr><th></th><th class="tot">Total</th>${BYR.map(y=>`<th>${y}${BIZ_ONLY[y]?"†":""}</th>`).join("")}</tr>`;
+  h += line("Gross sales", d=>fmt(d.c.gross), "", fmt(sumOf(d=>d.c.gross)));
+  h += line("Returns & refunds", d=>d.c.returns?fmt(-d.c.returns):"—", "sub", fmt(-sumOf(d=>d.c.returns)));
+  h += line("Cost of goods", d=>fmt(-d.c.cogs), "sub", fmt(-sumOf(d=>d.c.cogs)));
+  h += line("Expenses", d=>fmt(-d.c.exp), "sub", fmt(-sumOf(d=>d.c.exp)));
+  h += line("Net profit", d=>fmt(d.c.net), "total", fmt(TP));
+  h += line("Profit margin", d=>pct(d.c.net/net(d)), "", pct(TP/TS)+" avg");
+  h += line("Self-employment tax", d=>d.seTax==null?"—":fmt(d.seTax), "", fmt(sumOf(d=>d.seTax))+"*");
+  h += line("Business miles", d=>d.c.miles?d.c.miles.toLocaleString():"—", "", sumOf(d=>d.c.miles).toLocaleString()+"*");
+  h += line("Ohio tax on profit", d=>"$0", "", "$0");
+  $("#bizTable").innerHTML = h;
+  $("#bizTable").insertAdjacentHTML("afterend", `<p class="note">* Totals cover only the years with that figure: self-employment tax 2017–2025; miles where reported.</p>`);
+})();
+
+(function(){
+  const catTot = k => BY.reduce((t,y)=>t+(BD(y).c.e[k]||0),0);
+  const cats = [...new Set(BY.flatMap(y=>Object.keys(BD(y).c.e)))].sort((a,b)=>catTot(b)-catTot(a));
+  let h = `<tr><th>Category</th><th class="tot">Total</th>${BYR.map(y=>`<th>${y}${BIZ_ONLY[y]?"†":""}</th>`).join("")}</tr>`;
+  cats.forEach(k=> h += `<tr><td>${k}</td><td class="tot">${fmt(catTot(k))}</td>${BYR.map(y=>`<td>${BD(y).c.e[k]!=null?fmt(BD(y).c.e[k]):"—"}</td>`).join("")}</tr>`);
+  h += `<tr class="total"><td>Total expenses</td><td class="tot">${fmt(BY.reduce((t,y)=>t+BD(y).c.exp,0))}</td>${BYR.map(y=>`<td>${fmt(BD(y).c.exp)}</td>`).join("")}</tr>`;
+  $("#expTable").innerHTML = h;
+  $("#expTable").insertAdjacentHTML("afterend", `<p class="note">† Business-only years: Schedule C entered, not included in the tax charts or totals.</p>`);
+})();
+
+/* ---------- deductions ---------- */
+(function(){
+  const line = (lab, f, cls="") => `<tr class="${cls}"><td>${lab}</td>${Y.map(y=>`<td>${f(D[y])}</td>`).join("")}</tr>`;
+  let h = `<tr><th></th>${Y.map(y=>`<th>${y}</th>`).join("")}</tr>`;
+  h += line("Mortgage interest", d=>d.sa?fmt(d.sa.mort):"not itemized", "sub");
+  h += line("State & local taxes (capped)", d=>d.sa?fmt(Math.min(d.sa.salt,d.sa.saltCap)) + ` <span class="note">of ${fmt(d.sa.salt)}</span>`:"not itemized", "sub");
+  h += line("Itemized total", d=>d.itemized?fmt(d.itemized):"—");
+  h += line("Standard deduction available", d=>fmt(d.standard) + ` <span class="note">${d.status==="Single"?"single":"HOH"}</span>`);
+  h += line("Used", d=>`<b>${d.dedType}</b>`);
+  h += line("Benefit over the other option", d=>d.itemized?fmt(d.itemized-d.standard):"—");
+  h += line("Qualified business income deduction", d=>fmt(d.qbi));
+  $("#dedTable").innerHTML = h;
+})();
+
+/* ---------- year detail ---------- */
+function detail(y){
+  const d = D[y];
+  const t = rows => `<table>${rows.map(r=>`<tr class="${r[2]||""}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;
+  const fed = t([
+    ["Filing status", d.status],["Dependent", d.dep],
+    ["W-2 wages", fmt(d.wages)],["Interest", fmt(d.interest)],
+    ...(d.divs?[["Dividends", fmt(d.divs)]]:[]),...(d.capGain?[["Capital gain", fmt(d.capGain)]]:[]),
+    ...(d.pension?[["Retirement plan distribution", fmt(d.pension)]]:[]),
+    ...(d.spouseC?[["Spouse's business", fmt(d.spouseC)]]:[]),
+    ...(d.partnership?[["Partnership income", fmt(d.partnership)]]:[]),
+    ...(d.hsaIncome?[["Excess HSA contribution (taxable)", fmt(d.hsaIncome)]]:[]),
+    ...(d.rollover?[["Retirement rollover (not taxed)", fmt(d.rollover),"sub"]]:[]),
+    ...(d.stateRefund?[["Taxable state refund", fmt(d.stateRefund)]]:[]),
+    ["Photography profit", fmt(d.schC)],["Total income", fmt(d.totalIncome),"total"],
+    ...(d.hsaDed?[["HSA deduction", fmt(-d.hsaDed),"sub"]]:[]),
+    ["½ self-employment tax", fmt(-d.halfSE),"sub"],["Adjusted gross income", fmt(d.agi),"total"],
+    [d.dedType + " deduction", fmt(-d.deduction),"sub"],...(d.exemptions?[["Personal exemptions (4)", fmt(-d.exemptions),"sub"]]:[]),
+    ["QBI deduction", d.qbi?fmt(-d.qbi):"—","sub"],
+    ["Taxable income", fmt(d.taxable),"total"],
+    ["Income tax", fmt(d.incomeTax)],["Credits", d.credits?fmt(-d.credits):"—"],["Self-employment tax", fmt(d.seTax)],
+    ...(d.otherTax?[["HSA excess-contribution tax", fmt(d.otherTax)]]:[]),
+    ...(d.earlyTax?[["10% early-withdrawal tax", fmt(d.earlyTax)]]:[]),
+    ["Total federal tax", fmt(d.fedTax),"total"],["Withheld"+(d.whNote?" *":""), fmt(d.fedWH),"sub"],
+    ...(d.penalty?[["Underpayment penalty", fmt(d.penalty),"sub"]]:[]),
+    ["Result", resultPill(d.fedResult)],
+    ["Federal effective rate", pct(d.fedTax/d.agi)],["Top bracket", d.bracket]
+  ]);
+  const oh = t([
+    ["Federal AGI", fmt(d.agi)],
+    ...(d.oh.add?[["Depreciation add-back", "+"+fmt(d.oh.add),"sub"]]:[]),["Business income deduction", fmt(-d.oh.bizDed),"sub"],
+    ...(d.oh.otherDed?[[d.oh.otherLabel || (y===2023?"Prior-year depreciation":"State refund"), fmt(-d.oh.otherDed),"sub"]]:[]),
+    ["Ohio AGI", fmt(d.oh.agi),"total"],["Exemptions", fmt(-d.oh.exempt),"sub"],["Tax base", fmt(d.oh.base)],
+    ...(d.oh.credit?[["Joint filing credit", fmt(-d.oh.credit),"sub"]]:[]),
+    ["Ohio tax", fmt(d.oh.tax),"total"],["Withheld", fmt(d.oh.wh),"sub"],["Result", resultPill(d.oh.result)],
+    ["Rate on Ohio AGI", pct(d.oh.tax/d.oh.agi)]
+  ]);
+  const sd = t([
+    ["District", d.sd.district||"—"],["Rate", d.sd.rate||"1.00% (traditional base)"],
+    ["Taxable base", fmt(d.sd.base) + (d.sd.est?"*":"")],["Tax", fmt(d.sd.tax) + (d.sd.est?"*":""),"total"],
+    ["Withheld", fmt(d.sd.wh),"sub"],["Result", resultPill(d.sd.result, d.sd.est)]
+  ]) + (d.sd.est?`<p class="note">* Estimated: Ohio AGI + business income add-back − exemptions, × 1%. Send the 2025 SD 100 to replace this.</p>`:d.sd.note?`<p class="note">${d.sd.note}</p>`:`<p class="note">The school district adds your photography profit back in, so it's the only return of the three where Ohio's business deduction doesn't apply.</p>`);
+  const whn = d.whNote ? `<p class="note">* Withheld ${d.whNote}.</p>` : "";
+  const extra = whn + (d.hsa ? `<p class="note">HSA: employer contributed ${fmt(d.hsa.emp)} (family); ${fmt(d.hsa.dist)} withdrawn for medical costs.</p>` : "");
+  $("#detail").innerHTML = `
+    <div class="panel"><h4>Federal 1040</h4>${fed}${extra}</div>
+    <div class="panel"><h4>Ohio IT 1040</h4>${oh}<p class="note">Filed ${d.filed} · ${d.preparer}</p></div>
+    <div class="panel"><h4>School district SD 100</h4>${sd}</div>`;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on", +b.dataset.y===y));
+}
+$("#tabs").innerHTML = Y.map(y=>`<button class="tab" data-y="${y}">${y}</button>`).join("");
+$("#tabs").addEventListener("click", e=>{ if(e.target.dataset.y) detail(+e.target.dataset.y); });
+detail(Y[0]);
+
+const P26 = DATA.forecast2026 || null;
+const F26 = Object.assign({status:"single", biz:8000, k:0, sep:0}, DATA.scenario||{});
+if (P26) {
+/* =================== 2026 FORECAST =================== */
+const TX26 = {
+  single: [[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[1e12,.37]],
+  hoh:    [[17700,.10],[67450,.12],[105700,.22],[201750,.24],[256200,.32],[640600,.35],[1e12,.37]],
+  std: {single:16100, hoh:24150}
+};
+const bracketTax = (ti, br) => { let t=0, prev=0; for (const [lim,r] of br){ if (ti>prev) t += (Math.min(ti,lim)-prev)*r; prev=lim; } return t; };
+function calc26(o){
+  const p = P26;
+  const box1 = p.cash + p.fringe - p.k401 - o.k - p.health;
+  const se = Math.max(0, o.biz*0.9235*0.153), halfSE = se/2;
+  const sep = Math.min(o.sep, Math.max(0, 0.2*(o.biz - halfSE)));
+  const agi = box1 + p.interest + o.biz - halfSE - sep;
+  const hoh = o.status === "hoh";
+  const salt = Math.min(40400, p.ohWH + p.sdWH + p.sdBal25 + p.propTax);
+  const itemized = salt + p.mortInt;
+  const std = hoh ? TX26.std.hoh : TX26.std.single;
+  const ded = Math.max(std, itemized);
+  const qbi = Math.max(0, 0.2*(o.biz - halfSE - sep));
+  const ti = Math.max(0, agi - ded - qbi);
+  const credit = o.status === "single" ? 0 : 500;
+  const incTax = Math.max(0, bracketTax(ti, hoh ? TX26.hoh : TX26.single) - credit);
+  const fed = incTax + se;
+  // Ohio: business income deduction removes Schedule C profit; SEP treated as federal-only (conservative)
+  const ohAGI = agi + sep - o.biz;
+  const ohBase = Math.max(0, ohAGI - 1900);
+  const oh = ohBase > 26050 ? 332 + 0.0275*(ohBase - 26050) : 0;
+  const sd = 0.01*Math.max(0, ohAGI + o.biz - 1900);
+  return {box1, agi, ded, dedType: itemized > std ? "Itemized" : "Standard", itemized, std, ti, incTax, se, fed, oh, sd, sep,
+    fedR: p.fedWH - fed, ohR: p.ohWH - oh, sdR: p.sdWH - sd, net: (p.fedWH-fed)+(p.ohWH-oh)+(p.sdWH-sd), total: fed+oh+sd};
+}
+$("#sBiz").value = F26.biz; $("#sK").value = F26.k; $("#sSep").value = F26.sep;
+document.querySelectorAll("#fStatus button").forEach(b => b.classList.toggle("on", b.dataset.v === F26.status));
+function render26(){
+  const r = calc26(F26);
+  const base = calc26({...F26, k:0, sep:0});
+  const noSep = calc26({...F26, sep:0});
+  const savK = base.total - noSep.total, savSep = noSep.total - r.total;
+  const sepMax = Math.max(0, Math.floor(0.2*(F26.biz - F26.biz*0.9235*0.153/2)/50)*50);
+  const sS = $("#sSep"); sS.max = Math.max(50, sepMax); if (F26.sep > sepMax){ F26.sep = sepMax; sS.value = sepMax; }
+  $("#vBiz").textContent = fmt(F26.biz);
+  $("#vK").textContent = "+" + fmt(F26.k);
+  $("#vSep").textContent = fmt(r.sep);
+  const pctPer = (P26.kPerCheck + F26.k/2) / P26.perCheck * 100;
+  $("#kHint").innerHTML = F26.k ? `About <b>${Math.round(pctPer)}%</b> per paycheck (now ${Math.round(P26.kPerCheck/P26.perCheck*100)}%). Each check's take-home drops about ${fmt(F26.k/2 * (1 - 0.2775))}. Year total ${fmt(P26.k401+F26.k)} of the ${fmt(P26.kRoom)} limit with catch-up.` :
+    `You're at ${Math.round(P26.kPerCheck/P26.perCheck*100)}% (${fmt(P26.k401)} this year). ${esc(TXT.kHintIdle||"")}`;
+  $("#sepHint").textContent = `Max about ${fmt(sepMax)} (20% of net self-employment earnings). You can open and fund it until you file in 2027.`;
+  $("#statusHint").textContent = (TXT.statusHints||{})[F26.status] || "";
+  const net = r.net;
+  $("#fNet").innerHTML = `<span class="${net<0?"up":"down"}">${net<0?"Owe ":"Refund "}${fmt(Math.abs(net))}</span>`;
+  $("#fNetSub").textContent = `Total tax ${fmt(r.total)} · ${pct(r.total/r.agi)} of AGI`;
+  const L = (a,b,c,cls="") => `<tr class="${cls}"><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
+  $("#fTable").innerHTML = `<tr><th></th><th>Tax</th><th>Withheld</th><th>Result</th></tr>` +
+    `<tr><td>Federal</td><td>${fmt(r.fed)}</td><td>${fmt(P26.fedWH)}</td><td>${resultPill(r.fedR)}</td></tr>` +
+    `<tr><td>Ohio</td><td>${fmt(r.oh)}</td><td>${fmt(P26.ohWH)}</td><td>${resultPill(r.ohR)}</td></tr>` +
+    `<tr><td>School district</td><td>${fmt(r.sd)}</td><td>${fmt(P26.sdWH)}</td><td>${resultPill(r.sdR)}</td></tr>` +
+    `<tr class="total"><td>Net</td><td>${fmt(r.total)}</td><td>${fmt(P26.fedWH+P26.ohWH+P26.sdWH)}</td><td>${resultPill(r.net)}</td></tr>`;
+  $("#fMini").innerHTML = `<b class="${net<0?"up":"down"}">${net<0?"Owe ":"Refund "}${fmt(Math.abs(net))}</b><span>${savK+savSep>0?"saving "+fmt(savK+savSep)+" in tax":"no changes yet"}</span>`;
+  $("#svK").textContent = fmt(savK); $("#svSep").textContent = fmt(savSep); $("#svT").textContent = fmt(savK+savSep);
+  $("#fNote").innerHTML = `AGI ${fmt(r.agi)} · ${r.dedType} deduction ${fmt(r.ded)} (itemized est. ${fmt(r.itemized)} vs standard ${fmt(r.std)}) · taxable income ${fmt(r.ti)} · top bracket 24%.<br>` +
+    `No underpayment penalty: withholding (${fmt(P26.fedWH)}) already exceeds your full ${Y[0]} tax (${fmt(D[Y[0]].fedTax)}). Estimates assume property tax ${fmt(P26.propTax)} and mortgage interest ${fmt(P26.mortInt)}; SEP savings shown are federal only.`;
+  // ----- where every dollar goes -----
+  const income = P26.cash + F26.biz + P26.interest;
+  const tax = [["Federal income tax", r.incTax],["Social Security & Medicare", P26.fica],["Ohio income tax", r.oh],["School district tax", r.sd],["Self-employment tax", r.se]].filter(x=>x[1]>0);
+  const save = [["401(k)", P26.k401 + F26.k],["Health insurance & HSA", P26.health],["SEP-IRA", r.sep]].filter(x=>x[1]>0);
+  const sum = a => a.reduce((t,x)=>t+x[1],0);
+  const T = sum(tax), S = sum(save), K = income - T - S;
+  const groups = [
+    {name:"Take-home pay", short:"Take-home", color:"#2f9bff", total:K, rows:[["Spendable cash", K]]},
+    {name:"Savings & benefits", short:"Savings", color:"#00a888", total:S, rows:save},
+    {name:"Taxes", short:"Taxes", color:"#e76624", total:T, rows:tax}
+  ];
+  // round so parts always add up to their totals (largest-remainder method)
+  const share = (vals, total) => { const raw = vals.map(v=>v/income*100), fl = raw.map(Math.floor);
+    let left = total - fl.reduce((a,b)=>a+b,0);
+    raw.map((r,i)=>[r-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){fl[i]++;left--;} });
+    return fl; };
+  const gC = share(groups.map(g=>g.total), 100);
+  groups.forEach((g,gi)=>{ g.cents = gC[gi]; g.rows = g.rows.slice().sort((x,y)=>y[1]-x[1]); const rc = share(g.rows.map(r=>r[1]), g.cents); g.rows.forEach((r,i)=>r[2]=rc[i]); });
+  const c = v => v + "¢";
+  $("#flowSub").textContent = `${fmt(income)} from pay, bonus, photography and interest`;
+  $("#dsplit").innerHTML = groups.map(g=>`<div style="flex:${g.total};background:${g.color}"></div>`).join("");
+  $("#dlegend").innerHTML = groups.map(g=>`<div><div class="l"><i class="sw" style="background:${g.color}"></i>${g.short}</div><div class="c">${c(g.cents)}</div><div class="a">${fmt(g.total)}</div></div>`).join("");
+  $("#dgroups").innerHTML = groups.slice(1).concat(groups[0]).filter(g=>g.rows.length && !(g.rows.length===1 && g===groups[0])).map(g=>`
+    <div class="panel dgroup"><div class="gh"><b>${g.name}</b><span>${fmt(g.total)} · ${c(g.cents)}</span></div>
+    ${g.rows.map(([l,v,rc])=>`<div class="drow"><div class="t"><span>${l}</span><span>${fmt(v)}</span></div>
+      <div class="b"><div class="track"><div class="fill" style="width:${(v/g.total*100).toFixed(1)}%;background:${g.color}"></div></div><span class="cents">${c(rc)}</span></div></div>`).join("")}
+    </div>`).join("");
+}
+$("#fStatus").addEventListener("click", e => { const v = e.target.dataset.v; if (!v) return; F26.status = v;
+  document.querySelectorAll("#fStatus button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); render26(); });
+[["#sBiz","biz"],["#sK","k"],["#sSep","sep"]].forEach(([id,k]) => $(id).addEventListener("input", e => { F26[k] = +e.target.value; render26(); }));
+render26();
+
+} else {
+  ["f26","dol"].forEach(v=>{ document.querySelector(`#tabbar [data-v="${v}"]`).remove(); document.getElementById("v-"+v).remove(); });
+}
+/* return-type picker (phones) */
+$("#rtype").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  $("#detail").dataset.i = b.dataset.i; document.querySelectorAll("#rtype button").forEach(x => x.classList.toggle("on", x === b)); });
+$("#detail").dataset.i = "0";
+
+/* =================== EXPORT / IMPORT =================== */
+(function(){
+  const sheet = $("#sheet"), msg = $("#dataMsg");
+  const open = () => { msg.textContent = ""; sheet.hidden = false; };
+  const close = () => { sheet.hidden = true; };
+  $("#dataBtn").addEventListener("click", open);
+  $("#sheetX").addEventListener("click", close);
+  sheet.addEventListener("click", e => { if (e.target === sheet) close(); });
+  const yrs = Object.keys(D).map(Number), byrs = Object.keys(BIZ_ONLY).map(Number);
+  const range = a => a.length ? `${Math.min(...a)}–${Math.max(...a)}` : "none";
+  $("#dataStatus").textContent = (SAVED ? `Using your imported data${SAVED.exported ? " (exported " + new Date(SAVED.exported).toLocaleDateString() + ")" : ""}` : "Using the data built into this copy") +
+    ` · returns ${range(yrs)} · business ${range([...yrs, ...byrs])}`;
+  $("#btnReset").hidden = !SAVED;
+  if (!EMBEDDED) $("#btnReset").textContent = "Remove my data from this device";
+
+  const snapshot = () => ({ app:"Tax History", version:2, exported:new Date().toISOString(),
+    years:D, bizOnly:BIZ_ONLY, forecast2026:P26, scenario:F26, changes:DATA.changes||[], text:TXT });
+
+  $("#btnExport").addEventListener("click", async () => {
+    const text = JSON.stringify(snapshot(), null, 1);
+    const t0 = new Date(), name = `tax-history-${t0.getFullYear()}-${String(t0.getMonth()+1).padStart(2,"0")}-${String(t0.getDate()).padStart(2,"0")}.json`;
+    try {
+      const file = new File([text], name, {type:"application/json"});
+      if (navigator.canShare && navigator.canShare({files:[file]})) {
+        await navigator.share({files:[file], title:"Tax History data"});
+        msg.style.color = "var(--good)"; msg.textContent = "Exported."; return;
+      }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    const url = URL.createObjectURL(new Blob([text], {type:"application/json"}));
+    const a = document.createElement("a"); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    msg.style.color = "var(--good)"; msg.textContent = `Saved ${name}.`;
+  });
+
+  $("#btnCopy").addEventListener("click", async () => {
+    const text = JSON.stringify(snapshot(), null, 1);
+    try { await navigator.clipboard.writeText(text); msg.style.color = "var(--good)";
+      msg.textContent = "Copied. Paste it into a new note or text file and save it in Files."; }
+    catch(e){ fail("Copying isn't allowed here. Open the app in Safari and try again."); }
+  });
+  const fail = t => { msg.style.color = "#E5484D"; msg.textContent = t; };
+  $("#fileImport").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) importFile(f, msg); });
+  $("#btnReset").addEventListener("click", () => {
+    if (!confirm(EMBEDDED ? "Go back to the data built into this app? Imported data on this device will be removed. Export first if you want a copy." : "Remove your tax data from this device? Export first if you want a copy.")) return;
+    try { localStorage.removeItem(STORE_KEY); } catch(e){}
+    window.name = "";
+    location.reload();
+  });
+})();
+/* ---------- text from data ---------- */
+(function(){
+  const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
+  $("#subTitle").textContent = `Federal · Ohio · school district · ${Math.min(...Y)}–${Math.max(...Y)+(P26?1:0)}`;
+  set("tAsOf", TXT.forecastAsOf ? "· " + TXT.forecastAsOf : "");
+  set("tPaySource", TXT.paySource); set("tBizHint", TXT.bizHint); set("tResultsNote", TXT.resultsNote);
+  set("tDedNote", TXT.dedNote); set("tFooter", TXT.footer); set("tBizName", TXT.businessName);
+  if (TXT.bizLabel) { set("tBizLabel", TXT.bizLabel + " profit"); set("tSepLabel", `SEP-IRA contribution (${TXT.bizLabel.toLowerCase()})`); }
+})();
+/* =================== TAB BAR =================== */
+function showView(v){
+  document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-"+v));
+  document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  hideTip(); window.scrollTo(0,0);
+  try { localStorage.setItem("taxhist.tab", v); } catch(e){}
+}
+$("#tabbar").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showView(b.dataset.v); });
+let startTab = "f26"; try { startTab = localStorage.getItem("taxhist.tab") || "f26"; } catch(e){}
+showView(document.getElementById("v-"+startTab) ? startTab : "f26");
+}
+</script>
+</body>
+</html>
