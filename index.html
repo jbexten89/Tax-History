@@ -173,13 +173,21 @@
   .welcome>p{color:var(--muted);margin:0 0 18px}
   .welcome[hidden]{display:none}
   body.nodata header,body.nodata .view,body.nodata .tabbar{display:none!important}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand .mark{width:44px;height:44px;flex:none;border-radius:10px;box-shadow:0 0 0 1px #23262d}
+  .brand .meta{display:flex;flex-direction:column;min-width:0}
+  header .brand h1{margin:0;line-height:1.2}
+  header .brand p{margin:2px 0 0}
+  .welcome .brand{margin:8px 0 10px}
+  .welcome .brand .mark{width:56px;height:56px;border-radius:13px}
+  .welcome .brand h1{margin:0}
   footer{color:var(--dim);font-size:12px;margin-top:40px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="welcome" id="welcome" hidden>
-    <h1>Tax History</h1>
+    <div class="brand"><svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true"><defs><clipPath id="mkclip2"><rect width="1024" height="1024" rx="230"/></clipPath></defs><g clip-path="url(#mkclip2)"><defs> <linearGradient id="mkbg2" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#16191f"/><stop offset="1" stop-color="#07080A"/> </linearGradient> <linearGradient id="mkdoc2" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#22262e"/><stop offset="1" stop-color="#15181d"/> </linearGradient> <linearGradient id="mkblue2" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#5DB3FF"/><stop offset="1" stop-color="#2F9BFF"/> </linearGradient> <filter id="mkglow2" x="-50%" y="-50%" width="200%" height="200%"> <feGaussianBlur stdDeviation="28" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge> </filter> </defs> <rect width="1024" height="1024" fill="url(#mkbg2)"/> <path d="M250 170 H640 L790 320 V854 H250 Z" fill="url(#mkdoc2)" stroke="#2c3038" stroke-width="6"/> <path d="M640 170 V320 H790" fill="#2a2e36" stroke="#2c3038" stroke-width="6" stroke-linejoin="round"/> <rect x="320" y="250" width="240" height="22" rx="11" fill="#3a3f47"/> <rect x="320" y="300" width="170" height="22" rx="11" fill="#2f343c"/> <rect x="330" y="600" width="76" height="174" rx="16" fill="#4a5059"/> <rect x="436" y="520" width="76" height="254" rx="16" fill="#5b616b"/> <rect x="542" y="560" width="76" height="214" rx="16" fill="#4a5059"/> <rect x="648" y="420" width="76" height="354" rx="16" fill="url(#mkblue2)" filter="url(#mkglow2)"/> <path d="M368 560 L474 480 L580 515 L686 375" fill="none" stroke="#e6e8eb" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/> <circle cx="686" cy="375" r="22" fill="#e6e8eb"/></g></svg><h1>Tax History</h1></div>
     <p>Your multi-year federal, Ohio and school district tax history, with a business view and a forecast.</p>
     <div class="panel">
       <p class="chart-title">No data on this device yet</p>
@@ -191,8 +199,7 @@
   </div>
   <header>
     <button class="databtn" id="dataBtn" aria-label="Export or import data"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Data</button>
-    <h1>Tax History</h1>
-    <p id="subTitle">Federal · Ohio · school district</p>
+    <div class="brand"><svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true"><defs><clipPath id="mkclip"><rect width="1024" height="1024" rx="230"/></clipPath></defs><g clip-path="url(#mkclip)"><defs> <linearGradient id="mkbg" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#16191f"/><stop offset="1" stop-color="#07080A"/> </linearGradient> <linearGradient id="mkdoc" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#22262e"/><stop offset="1" stop-color="#15181d"/> </linearGradient> <linearGradient id="mkblue" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#5DB3FF"/><stop offset="1" stop-color="#2F9BFF"/> </linearGradient> <filter id="mkglow" x="-50%" y="-50%" width="200%" height="200%"> <feGaussianBlur stdDeviation="28" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge> </filter> </defs> <rect width="1024" height="1024" fill="url(#mkbg)"/> <path d="M250 170 H640 L790 320 V854 H250 Z" fill="url(#mkdoc)" stroke="#2c3038" stroke-width="6"/> <path d="M640 170 V320 H790" fill="#2a2e36" stroke="#2c3038" stroke-width="6" stroke-linejoin="round"/> <rect x="320" y="250" width="240" height="22" rx="11" fill="#3a3f47"/> <rect x="320" y="300" width="170" height="22" rx="11" fill="#2f343c"/> <rect x="330" y="600" width="76" height="174" rx="16" fill="#4a5059"/> <rect x="436" y="520" width="76" height="254" rx="16" fill="#5b616b"/> <rect x="542" y="560" width="76" height="214" rx="16" fill="#4a5059"/> <rect x="648" y="420" width="76" height="354" rx="16" fill="url(#mkblue)" filter="url(#mkglow)"/> <path d="M368 560 L474 480 L580 515 L686 375" fill="none" stroke="#e6e8eb" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/> <circle cx="686" cy="375" r="22" fill="#e6e8eb"/></g></svg><div class="meta"><h1>Tax History</h1><p id="subTitle">Federal · Ohio · school district</p></div></div>
   </header>
   <section class="view" id="v-f26" data-title="2026 forecast">
   <h2 class="first">2026 forecast <span style="text-transform:none;letter-spacing:0;font-weight:600" id="tAsOf"></span></h2>
