@@ -493,17 +493,19 @@ if (!(DATA.changes||[]).length) { const h=$("#changes").previousElementSibling; 
 const BIZ_ONLY = DATA.bizOnly || {};
 const BY = [...Object.keys(BIZ_ONLY).map(Number), ...Y].sort((a,b)=>b-a);
 const BD = y => D[y] || BIZ_ONLY[y];
+const BYT = BY.filter(y => !BD(y).est);              // estimates stay out of totals
+const ysfx = y => BD(y).est ? " est" : (BIZ_ONLY[y] ? "†" : "");
 
 /* ---------- business summary ---------- */
 (function(){
-  const rows = BY.map(y=>({y, gross:BD(y).c.gross, sales:BD(y).c.gross-BD(y).c.returns, net:BD(y).c.net}));
+  const rows = BYT.map(y=>({y, gross:BD(y).c.gross, sales:BD(y).c.gross-BD(y).c.returns, net:BD(y).c.net}));
   const sum = (a,f)=>a.reduce((t,x)=>t+f(x),0);
   const best = k => rows.reduce((a,b)=>b[k]>a[k]?b:a);
   const early = rows.filter(r=>r.y<=2017), late = rows.filter(r=>r.y>=2018);
   const bs = best("sales"), bp = best("net");
   const sign = v => (v<0?"−":"+") + fmt(Math.abs(v)).replace("−","");
   $("#bizSum").innerHTML = `
-    <p class="chart-title">${Math.min(...BY)}–${Math.max(...BY)} totals · ${BY.length} years</p>
+    <p class="chart-title">${Math.min(...BYT)}–${Math.max(...BYT)} totals · ${BYT.length} years</p>
     <div class="bsum" style="margin-top:10px">
       <div><div class="l">Gross sales</div><div class="v">${fmt(sum(rows,r=>r.gross))}</div><div class="s">avg ${fmt(sum(rows,r=>r.gross)/rows.length)}/yr</div></div>
       <div><div class="l">Net sales</div><div class="v">${fmt(sum(rows,r=>r.sales))}</div><div class="s">less ${fmt(sum(rows,r=>r.gross-r.sales))} returns</div></div>
@@ -534,6 +536,7 @@ function bizBars(el, data){
   }
   data.forEach((d,i)=>{
     const cx=gap*i+gap/2, x=cx-bw/2, loss=d.realNet<0;
+    if(d.est) s+=`<g opacity=".5">`;
     const segs=loss?[["cogs",d.vals.cogs,"#5b616b"],["exp",d.sales-d.vals.cogs,"#3a3f47"]]
                    :[["net",d.realNet,C.fed],["cogs",d.vals.cogs,"#5b616b"],["exp",d.vals.exp,"#3a3f47"]];
     let acc=0;
@@ -545,6 +548,7 @@ function bizBars(el, data){
     });
     if(loss){ const y0=sy(0)+2, y1=sy(d.realNet), r=4;
       s+=`<path d="M${x},${y0} V${y1-r} Q${x},${y1} ${x+r},${y1} H${x+bw-r} Q${x+bw},${y1} ${x+bw},${y1-r} V${y0} Z" fill="#E5484D"/>`; }
+    if(d.est) s+=`</g>`;
     if(lab.has(i)) s+=`<text x="${cx}" y="${sy(d.sales)-7}" text-anchor="middle" font-size="12" font-weight="600" fill="#e6e8eb">${fmtK(d.sales)}</text>`;
     s+=`<text x="${cx}" y="${ih+20}" text-anchor="middle" font-size="11" fill="#8b9099">'${d.label.slice(2,4)}</text>`;
     s+=`<rect class="hit" data-i="${i}" x="${cx-gap/2}" y="0" width="${gap}" height="${ih}" fill="transparent"/>`;
@@ -555,15 +559,15 @@ function bizBars(el, data){
       `<div class="r" style="margin-top:5px;border-top:1px solid #30343c;padding-top:5px"><span>${d.realNet<0?"Loss":"Profit"}</span><span>${fmt(d.realNet)}${d.realNet<0?"":" · "+pct(d.realNet/d.sales)}</span></div>`;
     r.addEventListener("mousemove",e=>showTip(e,html)); r.addEventListener("mouseleave",hideTip); r.addEventListener("touchstart",e=>showTip(e,html),{passive:true});});
 }
-bizBars($("#bizChart"), BY.map(y=>{const c=BD(y).c; return {label:String(y)+(BIZ_ONLY[y]?"†":""), realNet:c.net, vals:{net:Math.max(0,c.net), cogs:c.cogs, exp:c.exp}, sales:c.gross-c.returns};}));
+bizBars($("#bizChart"), BY.map(y=>{const c=BD(y).c; return {label:String(y)+ysfx(y), est:!!BD(y).est, realNet:c.net, vals:{net:Math.max(0,c.net), cogs:c.cogs, exp:c.exp}, sales:c.gross-c.returns};}));
 
 const BYR = BY;
 (function(){
-  const sumOf = f => BY.reduce((t,y)=>t+(f(BD(y))||0),0);
+  const sumOf = f => BYT.reduce((t,y)=>t+(f(BD(y))||0),0);
   const line = (lab, f, cls="", tot="") => `<tr class="${cls}"><td>${lab}</td><td class="tot">${tot}</td>${BYR.map(y=>`<td>${f(BD(y))}</td>`).join("")}</tr>`;
   const net = d=>d.c.gross-d.c.returns;
   const TS = sumOf(net), TP = sumOf(d=>d.c.net);
-  let h = `<tr><th></th><th class="tot">Total</th>${BYR.map(y=>`<th>${y}${BIZ_ONLY[y]?"†":""}</th>`).join("")}</tr>`;
+  let h = `<tr><th></th><th class="tot">Total</th>${BYR.map(y=>`<th>${y}${ysfx(y)}</th>`).join("")}</tr>`;
   h += line("Gross sales", d=>fmt(d.c.gross), "", fmt(sumOf(d=>d.c.gross)));
   h += line("Returns & refunds", d=>d.c.returns?fmt(-d.c.returns):"—", "sub", fmt(-sumOf(d=>d.c.returns)));
   h += line("Cost of goods", d=>fmt(-d.c.cogs), "sub", fmt(-sumOf(d=>d.c.cogs)));
@@ -574,15 +578,15 @@ const BYR = BY;
   h += line("Business miles", d=>d.c.miles?d.c.miles.toLocaleString():"—", "", sumOf(d=>d.c.miles).toLocaleString()+"*");
   h += line("Ohio tax on profit", d=>"$0", "", "$0");
   $("#bizTable").innerHTML = h;
-  $("#bizTable").insertAdjacentHTML("afterend", `<p class="note">* Totals cover only the years with that figure: self-employment tax 2017–2025; miles where reported.</p>`);
+  $("#bizTable").insertAdjacentHTML("afterend", `<p class="note">* Totals cover only the years with that figure: self-employment tax 2017–2025; miles where reported.${BY.some(y=>BD(y).est)?" “est” years are rough estimates and are left out of all totals.":""}</p>`);
 })();
 
 (function(){
-  const catTot = k => BY.reduce((t,y)=>t+(BD(y).c.e[k]||0),0);
+  const catTot = k => BYT.reduce((t,y)=>t+(BD(y).c.e[k]||0),0);
   const cats = [...new Set(BY.flatMap(y=>Object.keys(BD(y).c.e)))].sort((a,b)=>catTot(b)-catTot(a));
-  let h = `<tr><th>Category</th><th class="tot">Total</th>${BYR.map(y=>`<th>${y}${BIZ_ONLY[y]?"†":""}</th>`).join("")}</tr>`;
+  let h = `<tr><th>Category</th><th class="tot">Total</th>${BYR.map(y=>`<th>${y}${ysfx(y)}</th>`).join("")}</tr>`;
   cats.forEach(k=> h += `<tr><td>${k}</td><td class="tot">${fmt(catTot(k))}</td>${BYR.map(y=>`<td>${BD(y).c.e[k]!=null?fmt(BD(y).c.e[k]):"—"}</td>`).join("")}</tr>`);
-  h += `<tr class="total"><td>Total expenses</td><td class="tot">${fmt(BY.reduce((t,y)=>t+BD(y).c.exp,0))}</td>${BYR.map(y=>`<td>${fmt(BD(y).c.exp)}</td>`).join("")}</tr>`;
+  h += `<tr class="total"><td>Total expenses</td><td class="tot">${fmt(BYT.reduce((t,y)=>t+BD(y).c.exp,0))}</td>${BYR.map(y=>`<td>${fmt(BD(y).c.exp)}</td>`).join("")}</tr>`;
   $("#expTable").innerHTML = h;
   $("#expTable").insertAdjacentHTML("afterend", `<p class="note">† Business-only years: Schedule C entered, not included in the tax charts or totals.</p>`);
 })();
