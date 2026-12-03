@@ -498,14 +498,14 @@ const ysfx = y => BD(y).est ? " est" : (BIZ_ONLY[y] ? "†" : "");
 
 /* ---------- business summary ---------- */
 (function(){
-  const rows = BYT.map(y=>({y, gross:BD(y).c.gross, sales:BD(y).c.gross-BD(y).c.returns, net:BD(y).c.net}));
+  const rows = BY.map(y=>({y, est:!!BD(y).est, gross:BD(y).c.gross, sales:BD(y).c.gross-BD(y).c.returns, net:BD(y).c.net}));
   const sum = (a,f)=>a.reduce((t,x)=>t+f(x),0);
   const best = k => rows.reduce((a,b)=>b[k]>a[k]?b:a);
   const early = rows.filter(r=>r.y<=2017), late = rows.filter(r=>r.y>=2018);
   const bs = best("sales"), bp = best("net");
   const sign = v => (v<0?"−":"+") + fmt(Math.abs(v)).replace("−","");
   $("#bizSum").innerHTML = `
-    <p class="chart-title">${Math.min(...BYT)}–${Math.max(...BYT)} totals · ${BYT.length} years</p>
+    <p class="chart-title">${Math.min(...BY)}–${Math.max(...BY)} totals · ${BY.length} years${BY.some(y=>BD(y).est)?` <span style="color:var(--muted);font-weight:600;font-size:13px">· ${BY.filter(y=>BD(y).est).join(", ")} estimated</span>`:""}</p>
     <div class="bsum" style="margin-top:10px">
       <div><div class="l">Gross sales</div><div class="v">${fmt(sum(rows,r=>r.gross))}</div><div class="s">avg ${fmt(sum(rows,r=>r.gross)/rows.length)}/yr</div></div>
       <div><div class="l">Net sales</div><div class="v">${fmt(sum(rows,r=>r.sales))}</div><div class="s">less ${fmt(sum(rows,r=>r.gross-r.sales))} returns</div></div>
