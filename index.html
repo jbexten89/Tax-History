@@ -488,7 +488,7 @@ const BD = y => D[y] || BIZ_ONLY[y];
 
 /* ---------- business summary ---------- */
 (function(){
-  const rows = BY.map(y=>({y, sales:BD(y).c.gross-BD(y).c.returns, net:BD(y).c.net}));
+  const rows = BY.map(y=>({y, gross:BD(y).c.gross, sales:BD(y).c.gross-BD(y).c.returns, net:BD(y).c.net}));
   const sum = (a,f)=>a.reduce((t,x)=>t+f(x),0);
   const best = k => rows.reduce((a,b)=>b[k]>a[k]?b:a);
   const early = rows.filter(r=>r.y<=2017), late = rows.filter(r=>r.y>=2018);
@@ -497,8 +497,10 @@ const BD = y => D[y] || BIZ_ONLY[y];
   $("#bizSum").innerHTML = `
     <p class="chart-title">${Math.min(...BY)}–${Math.max(...BY)} totals · ${BY.length} years</p>
     <div class="bsum" style="margin-top:10px">
-      <div><div class="l">Net sales</div><div class="v">${fmt(sum(rows,r=>r.sales))}</div><div class="s">avg ${fmt(sum(rows,r=>r.sales)/rows.length)}/yr</div></div>
+      <div><div class="l">Gross sales</div><div class="v">${fmt(sum(rows,r=>r.gross))}</div><div class="s">avg ${fmt(sum(rows,r=>r.gross)/rows.length)}/yr</div></div>
+      <div><div class="l">Net sales</div><div class="v">${fmt(sum(rows,r=>r.sales))}</div><div class="s">after ${fmt(sum(rows,r=>r.gross-r.sales))} of returns</div></div>
       <div><div class="l">Profit</div><div class="v">${fmt(sum(rows,r=>r.net))}</div><div class="s">${pct(sum(rows,r=>r.net)/sum(rows,r=>r.sales))} of sales</div></div>
+      <div><div class="l">Avg profit, last 4 yrs</div><div class="v">${fmt(sum(rows.slice(0,4),r=>r.net)/Math.min(4,rows.length))}</div><div class="s">${rows.slice(0,4).map(r=>r.y).sort().slice(0,1)}–${rows[0].y}</div></div>
       <div><div class="l">Best sales year</div><div class="v">${bs.y}</div><div class="s">${fmt(bs.sales)}</div></div>
       <div><div class="l">Best profit year</div><div class="v">${bp.y}</div><div class="s">${fmt(bp.net)}</div></div>
     </div>
