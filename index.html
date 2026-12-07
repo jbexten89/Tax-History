@@ -85,7 +85,7 @@
   .ctl .hd b{font-weight:700;font-variant-numeric:tabular-nums}
   .ctl .hint{color:var(--muted);font-size:12.5px;margin-top:3px}
   input[type=range]{width:100%;accent-color:var(--accent);height:28px}
-  .fc{grid-template-columns:1fr 1.15fr}
+  .fc{grid-template-columns:1.15fr 1fr}
   @media (max-width:860px){.fc{grid-template-columns:1fr}}
   .hero{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin:2px 0 12px}
   .hero .val{font-size:38px;font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
@@ -221,6 +221,17 @@
   <div class="mini" id="fMini"></div>
   <div class="grid fc">
     <div class="panel">
+      <p class="chart-title">Projected result at filing</p>
+      <div class="hero"><div class="val" id="fNet"></div><div class="chart-sub" id="fNetSub" style="margin:0"></div></div>
+      <table id="fTable"></table>
+      <div class="save">
+        <div><div class="l">401(k) saves</div><div class="v" id="svK"></div></div>
+        <div><div class="l">SEP saves</div><div class="v" id="svSep"></div></div>
+        <div><div class="l">Total tax saved</div><div class="v" id="svT"></div></div>
+      </div>
+      <p class="note" id="fNote"></p>
+    </div>
+    <div class="panel">
       <p class="chart-title">Adjust the scenario</p>
       <p class="chart-sub" id="tPaySource"></p>
       <div class="ctl"><div class="hd"><span>Filing status</span></div>
@@ -238,17 +249,6 @@
       <div class="ctl"><div class="hd"><span id="tSepLabel">SEP-IRA contribution (business)</span><b id="vSep"></b></div>
         <input type="range" id="sSep" min="0" max="1500" step="50" value="0">
         <div class="hint" id="sepHint"></div></div>
-    </div>
-    <div class="panel">
-      <p class="chart-title">Projected result at filing</p>
-      <div class="hero"><div class="val" id="fNet"></div><div class="chart-sub" id="fNetSub" style="margin:0"></div></div>
-      <table id="fTable"></table>
-      <div class="save">
-        <div><div class="l">401(k) saves</div><div class="v" id="svK"></div></div>
-        <div><div class="l">SEP saves</div><div class="v" id="svSep"></div></div>
-        <div><div class="l">Total tax saved</div><div class="v" id="svT"></div></div>
-      </div>
-      <p class="note" id="fNote"></p>
     </div>
   </div>
 
