@@ -194,6 +194,8 @@
   .retbar .tabs::-webkit-scrollbar{display:none}
   .retbar .tab{flex:none;white-space:nowrap}
   .retbar .rtype{margin-bottom:0}
+  .detail td:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .detail .dtype{color:var(--muted);font-size:12px;margin-left:4px}
   footer{color:var(--dim);font-size:12px;margin-top:40px}
 </style>
 </head>
@@ -614,48 +616,53 @@ const BYR = BY;
 
 /* ---------- year detail ---------- */
 let EST26 = null, curDetail = null;
+/* Fixed row lists: every year shows the same rows in the same order ("—" when a line doesn't apply). */
+const v$ = (x, f=fmt) => x ? f(x) : null, neg = x => x ? fmt(-x) : null;
+const FED_ROWS = [
+  ["Filing status", d=>d.status], ["Dependent", d=>String(d.dep||"").split(" (")[0]],
+  ["W-2 wages", d=>fmt(d.wages)], ["Interest", d=>v$(d.interest)], ["Dividends", d=>v$(d.divs)], ["Capital gain", d=>v$(d.capGain)],
+  ["Retirement plan distribution", d=>v$(d.pension)], ["Spouse's business", d=>v$(d.spouseC)], ["Partnership income", d=>v$(d.partnership)],
+  ["Excess HSA contribution", d=>v$(d.hsaIncome)], ["Retirement rollover (not taxed)", d=>v$(d.rollover), "sub"], ["Taxable state refund", d=>v$(d.stateRefund)],
+  [()=> (TXT.bizLabel||"Business")+" profit", d=>fmt(d.schC)], ["Total income", d=>fmt(d.totalIncome), "total"],
+  ["HSA deduction", d=>neg(d.hsaDed), "sub"], ["½ self-employment tax", d=>neg(d.halfSE), "sub"], ["SEP-IRA contribution", d=>neg(d.sepDed), "sub"],
+  ["Adjusted gross income", d=>fmt(d.agi), "total"],
+  ["Deduction", d=>`${fmt(-d.deduction)} <span class="dtype">${String(d.dedType||"").toLowerCase()}</span>`, "sub"],
+  ["Personal exemptions", d=>neg(d.exemptions), "sub"], ["QBI deduction", d=>neg(d.qbi), "sub"],
+  ["Taxable income", d=>fmt(d.taxable), "total"],
+  ["Income tax", d=>fmt(d.incomeTax)], ["Credits", d=>neg(d.credits)], ["Self-employment tax", d=>v$(d.seTax)],
+  ["HSA excess-contribution tax", d=>v$(d.otherTax)], ["10% early-withdrawal tax", d=>v$(d.earlyTax)],
+  ["Total federal tax", d=>fmt(d.fedTax), "total"], ["Withheld", d=>fmt(d.fedWH)+(d.whNote?" *":""), "sub"],
+  ["Underpayment penalty", d=>v$(d.penalty), "sub"], ["Result", d=>resultPill(d.fedResult)],
+  ["Federal effective rate", d=>pct(d.fedTax/d.agi)], ["Top bracket", d=>d.bracket]
+];
+const OH_ROWS = [
+  ["Federal AGI", d=>fmt(d.agi)], ["Depreciation add-back", d=>d.oh.add?"+"+fmt(d.oh.add):null, "sub"],
+  ["Business income deduction", d=>neg(d.oh.bizDed), "sub"], ["Other Ohio deductions", d=>neg(d.oh.otherDed), "sub"],
+  ["Ohio AGI", d=>fmt(d.oh.agi), "total"], ["Exemptions", d=>neg(d.oh.exempt), "sub"], ["Tax base", d=>fmt(d.oh.base)],
+  ["Joint filing credit", d=>neg(d.oh.credit), "sub"],
+  ["Ohio tax", d=>fmt(d.oh.tax), "total"], ["Withheld", d=>fmt(d.oh.wh), "sub"], ["Result", d=>resultPill(d.oh.result)],
+  ["Rate on Ohio AGI", d=>pct(d.oh.tax/d.oh.agi)]
+];
+const SD_ROWS = [
+  ["District", d=>d.sd.district||null], ["Rate", d=>d.sd.rate||"1.00% (traditional base)"],
+  ["Taxable base", d=>d.sd.base!=null?fmt(d.sd.base):null], ["Tax", d=>fmt(d.sd.tax), "total"],
+  ["Withheld", d=>d.sd.wh!=null?fmt(d.sd.wh):null, "sub"], ["Result", d=>resultPill(d.sd.result, d.sd.est)]
+];
+let ROWSETS = null;
+function usedRows(){   // keep only rows that apply in at least one year (filed or estimate)
+  if (ROWSETS) return ROWSETS;
+  const ds = Y.map(y=>D[y]).concat(EST26 ? [EST26()] : []);
+  const keep = rows => rows.filter(([l, f]) => (EST26 && l==="SEP-IRA contribution") || ds.some(d => { try { const v = f(d); return v != null && v !== ""; } catch(e){ return false; } }));
+  return ROWSETS = {fed: keep(FED_ROWS), oh: keep(OH_ROWS), sd: keep(SD_ROWS)};
+}
 function detail(y){
   curDetail = y;
   const d = y==="est" ? EST26() : D[y];
-  const t = rows => `<table>${rows.map(r=>`<tr class="${r[2]||""}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;
-  const fed = t([
-    ["Filing status", d.status],["Dependent", d.dep],
-    ["W-2 wages", fmt(d.wages)],["Interest", fmt(d.interest)],
-    ...(d.divs?[["Dividends", fmt(d.divs)]]:[]),...(d.capGain?[["Capital gain", fmt(d.capGain)]]:[]),
-    ...(d.pension?[["Retirement plan distribution", fmt(d.pension)]]:[]),
-    ...(d.spouseC?[["Spouse's business", fmt(d.spouseC)]]:[]),
-    ...(d.partnership?[["Partnership income", fmt(d.partnership)]]:[]),
-    ...(d.hsaIncome?[["Excess HSA contribution (taxable)", fmt(d.hsaIncome)]]:[]),
-    ...(d.rollover?[["Retirement rollover (not taxed)", fmt(d.rollover),"sub"]]:[]),
-    ...(d.stateRefund?[["Taxable state refund", fmt(d.stateRefund)]]:[]),
-    [(TXT.bizLabel||"Business")+" profit", fmt(d.schC)],["Total income", fmt(d.totalIncome),"total"],
-    ...(d.hsaDed?[["HSA deduction", fmt(-d.hsaDed),"sub"]]:[]),
-    ["½ self-employment tax", fmt(-d.halfSE),"sub"],...(d.sepDed?[["SEP-IRA contribution", fmt(-d.sepDed),"sub"]]:[]),["Adjusted gross income", fmt(d.agi),"total"],
-    [d.dedType + " deduction", fmt(-d.deduction),"sub"],...(d.exemptions?[["Personal exemptions (4)", fmt(-d.exemptions),"sub"]]:[]),
-    ["QBI deduction", d.qbi?fmt(-d.qbi):"—","sub"],
-    ["Taxable income", fmt(d.taxable),"total"],
-    ["Income tax", fmt(d.incomeTax)],["Credits", d.credits?fmt(-d.credits):"—"],["Self-employment tax", fmt(d.seTax)],
-    ...(d.otherTax?[["HSA excess-contribution tax", fmt(d.otherTax)]]:[]),
-    ...(d.earlyTax?[["10% early-withdrawal tax", fmt(d.earlyTax)]]:[]),
-    ["Total federal tax", fmt(d.fedTax),"total"],["Withheld"+(d.whNote?" *":""), fmt(d.fedWH),"sub"],
-    ...(d.penalty?[["Underpayment penalty", fmt(d.penalty),"sub"]]:[]),
-    ["Result", resultPill(d.fedResult)],
-    ["Federal effective rate", pct(d.fedTax/d.agi)],["Top bracket", d.bracket]
-  ]);
-  const oh = t([
-    ["Federal AGI", fmt(d.agi)],
-    ...(d.oh.add?[["Depreciation add-back", "+"+fmt(d.oh.add),"sub"]]:[]),["Business income deduction", fmt(-d.oh.bizDed),"sub"],
-    ...(d.oh.otherDed?[[d.oh.otherLabel || (y===2023?"Prior-year depreciation":"State refund"), fmt(-d.oh.otherDed),"sub"]]:[]),
-    ["Ohio AGI", fmt(d.oh.agi),"total"],["Exemptions", fmt(-d.oh.exempt),"sub"],["Tax base", fmt(d.oh.base)],
-    ...(d.oh.credit?[["Joint filing credit", fmt(-d.oh.credit),"sub"]]:[]),
-    ["Ohio tax", fmt(d.oh.tax),"total"],["Withheld", fmt(d.oh.wh),"sub"],["Result", resultPill(d.oh.result)],
-    ["Rate on Ohio AGI", pct(d.oh.tax/d.oh.agi)]
-  ]);
-  const sd = t([
-    ["District", d.sd.district||"—"],["Rate", d.sd.rate||"1.00% (traditional base)"],
-    ["Taxable base", fmt(d.sd.base) + (d.sd.est?"*":"")],["Tax", fmt(d.sd.tax) + (d.sd.est?"*":""),"total"],
-    ["Withheld", fmt(d.sd.wh),"sub"],["Result", resultPill(d.sd.result, d.sd.est)]
-  ]) + (d.sd.est?`<p class="note">* Estimated: Ohio AGI + business income add-back − exemptions, × 1%. Send the 2025 SD 100 to replace this.</p>`:d.sd.note?`<p class="note">${d.sd.note}</p>`:`<p class="note">The school district adds your photography profit back in, so it's the only return of the three where Ohio's business deduction doesn't apply.</p>`);
+  const cell = (f) => { try { const v = f(d); return v == null || v === "" ? "—" : v; } catch(e){ return "—"; } };
+  const t = rows => `<table>${rows.map(([l,f,c])=>`<tr class="${c||""}"><td>${typeof l==="function"?l():l}</td><td>${cell(f)}</td></tr>`).join("")}</table>`;
+  const R = usedRows();
+  const fed = t(R.fed), oh = t(R.oh);
+  const sd = t(R.sd) + (d.sd.note?`<p class="note">${d.sd.note}</p>`:`<p class="note">The school district adds your business profit back in, so it's the only return of the three where Ohio's business deduction doesn't apply.</p>`);
   const whn = d.whNote ? `<p class="note">* Withheld ${d.whNote}.</p>` : "";
   const extra = (d.est ? `<p class="note">Estimate from your 2026 tab settings: pay ${esc(TXT.forecastAsOf||"through year-end")}, property tax ${fmt(P26.propTax)} and mortgage interest ${fmt(P26.mortInt)} assumed. Changes when you move the sliders there.</p>` : "") + whn + (d.hsa ? `<p class="note">HSA: employer contributed ${fmt(d.hsa.emp)} (family); ${fmt(d.hsa.dist)} withdrawn for medical costs.</p>` : "");
   $("#detail").innerHTML = `
@@ -716,6 +723,7 @@ EST26 = function(){
     sd: {district: D[Y[0]].sd.district, base: Math.max(0, ohAGI + biz - 1900), tax: r.sd, wh: p.sdWH, result: r.sdR} };
 };
 $("#tabs").insertAdjacentHTML("afterbegin", `<button class="tab" data-y="est">2026 est</button>`);
+ROWSETS = null; detail(curDetail);
 $("#sBiz").value = F26.biz; $("#sK").value = F26.k; $("#sSep").value = F26.sep;
 document.querySelectorAll("#fStatus button").forEach(b => b.classList.toggle("on", b.dataset.v === F26.status));
 function render26(){
