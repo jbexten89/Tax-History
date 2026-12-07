@@ -606,8 +606,10 @@ const BYR = BY;
 })();
 
 /* ---------- year detail ---------- */
+let EST26 = null, curDetail = null;
 function detail(y){
-  const d = D[y];
+  curDetail = y;
+  const d = y==="est" ? EST26() : D[y];
   const t = rows => `<table>${rows.map(r=>`<tr class="${r[2]||""}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`;
   const fed = t([
     ["Filing status", d.status],["Dependent", d.dep],
@@ -619,9 +621,9 @@ function detail(y){
     ...(d.hsaIncome?[["Excess HSA contribution (taxable)", fmt(d.hsaIncome)]]:[]),
     ...(d.rollover?[["Retirement rollover (not taxed)", fmt(d.rollover),"sub"]]:[]),
     ...(d.stateRefund?[["Taxable state refund", fmt(d.stateRefund)]]:[]),
-    ["Photography profit", fmt(d.schC)],["Total income", fmt(d.totalIncome),"total"],
+    [(TXT.bizLabel||"Business")+" profit", fmt(d.schC)],["Total income", fmt(d.totalIncome),"total"],
     ...(d.hsaDed?[["HSA deduction", fmt(-d.hsaDed),"sub"]]:[]),
-    ["½ self-employment tax", fmt(-d.halfSE),"sub"],["Adjusted gross income", fmt(d.agi),"total"],
+    ["½ self-employment tax", fmt(-d.halfSE),"sub"],...(d.sepDed?[["SEP-IRA contribution", fmt(-d.sepDed),"sub"]]:[]),["Adjusted gross income", fmt(d.agi),"total"],
     [d.dedType + " deduction", fmt(-d.deduction),"sub"],...(d.exemptions?[["Personal exemptions (4)", fmt(-d.exemptions),"sub"]]:[]),
     ["QBI deduction", d.qbi?fmt(-d.qbi):"—","sub"],
     ["Taxable income", fmt(d.taxable),"total"],
@@ -648,15 +650,15 @@ function detail(y){
     ["Withheld", fmt(d.sd.wh),"sub"],["Result", resultPill(d.sd.result, d.sd.est)]
   ]) + (d.sd.est?`<p class="note">* Estimated: Ohio AGI + business income add-back − exemptions, × 1%. Send the 2025 SD 100 to replace this.</p>`:d.sd.note?`<p class="note">${d.sd.note}</p>`:`<p class="note">The school district adds your photography profit back in, so it's the only return of the three where Ohio's business deduction doesn't apply.</p>`);
   const whn = d.whNote ? `<p class="note">* Withheld ${d.whNote}.</p>` : "";
-  const extra = whn + (d.hsa ? `<p class="note">HSA: employer contributed ${fmt(d.hsa.emp)} (family); ${fmt(d.hsa.dist)} withdrawn for medical costs.</p>` : "");
+  const extra = (d.est ? `<p class="note">Estimate from your 2026 tab settings: pay ${esc(TXT.forecastAsOf||"through year-end")}, property tax ${fmt(P26.propTax)} and mortgage interest ${fmt(P26.mortInt)} assumed. Changes when you move the sliders there.</p>` : "") + whn + (d.hsa ? `<p class="note">HSA: employer contributed ${fmt(d.hsa.emp)} (family); ${fmt(d.hsa.dist)} withdrawn for medical costs.</p>` : "");
   $("#detail").innerHTML = `
     <div class="panel"><h4>Federal 1040</h4>${fed}${extra}</div>
-    <div class="panel"><h4>Ohio IT 1040</h4>${oh}<p class="note">Filed ${d.filed} · ${d.preparer}</p></div>
+    <div class="panel"><h4>Ohio IT 1040</h4>${oh}${d.est?`<p class="note">Estimate, not a filed return.</p>`:`<p class="note">Filed ${d.filed} · ${d.preparer}</p>`}</div>
     <div class="panel"><h4>School district SD 100</h4>${sd}</div>`;
-  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on", +b.dataset.y===y));
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on", b.dataset.y===String(y)));
 }
 $("#tabs").innerHTML = Y.map(y=>`<button class="tab" data-y="${y}">${y}</button>`).join("");
-$("#tabs").addEventListener("click", e=>{ if(e.target.dataset.y) detail(+e.target.dataset.y); });
+$("#tabs").addEventListener("click", e=>{ const v=e.target.dataset.y; if(v) detail(v==="est"?"est":+v); });
 detail(Y[0]);
 
 const P26 = DATA.forecast2026 || null;
@@ -693,6 +695,19 @@ function calc26(o){
   return {box1, agi, ded, dedType: itemized > std ? "Itemized" : "Standard", itemized, std, ti, incTax, se, fed, oh, sd, sep,
     fedR: p.fedWH - fed, ohR: p.ohWH - oh, sdR: p.sdWH - sd, net: (p.fedWH-fed)+(p.ohWH-oh)+(p.sdWH-sd), total: fed+oh+sd};
 }
+EST26 = function(){
+  const r = calc26(F26), p = P26, biz = F26.biz, credit = F26.status==="single" ? 0 : 500;
+  const halfSE = r.se/2, ohAGI = r.agi + r.sep - biz;
+  const br = F26.status==="hoh" ? TX26.hoh : TX26.single;
+  const top = (br.find(([lim])=>r.ti<=lim)||br[br.length-1])[1];
+  return { est:true, status: F26.status==="hoh" ? "Head of household" : "Single", dep: credit ? "Yes ($500 credit for other dependents)" : "None",
+    wages: r.box1, interest: p.interest, schC: biz, totalIncome: r.box1 + p.interest + biz, halfSE, sepDed: r.sep, agi: r.agi,
+    dedType: r.dedType, deduction: r.ded, qbi: Math.max(0, 0.2*(biz - halfSE - r.sep)), taxable: r.ti,
+    incomeTax: r.incTax + credit, credits: credit, seTax: r.se, fedTax: r.fed, fedWH: p.fedWH, fedResult: r.fedR, bracket: Math.round(top*100)+"%",
+    oh: {agi: ohAGI, bizDed: biz, exempt: 1900, base: Math.max(0, ohAGI-1900), tax: r.oh, wh: p.ohWH, result: r.ohR},
+    sd: {district: D[Y[0]].sd.district, base: Math.max(0, ohAGI + biz - 1900), tax: r.sd, wh: p.sdWH, result: r.sdR} };
+};
+$("#tabs").insertAdjacentHTML("afterbegin", `<button class="tab" data-y="est">2026 est</button>`);
 $("#sBiz").value = F26.biz; $("#sK").value = F26.k; $("#sSep").value = F26.sep;
 document.querySelectorAll("#fStatus button").forEach(b => b.classList.toggle("on", b.dataset.v === F26.status));
 function render26(){
@@ -750,6 +765,7 @@ function render26(){
     ${g.rows.map(([l,v,rc])=>`<div class="drow"><div class="t"><span>${l}</span><span>${fmt(v)}</span></div>
       <div class="b"><div class="track"><div class="fill" style="width:${(v/g.total*100).toFixed(1)}%;background:${g.color}"></div></div><span class="cents">${c(rc)}</span></div></div>`).join("")}
     </div>`).join("");
+  if (curDetail === "est") detail("est");
 }
 $("#fStatus").addEventListener("click", e => { const v = e.target.dataset.v; if (!v) return; F26.status = v;
   document.querySelectorAll("#fStatus button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); render26(); });
