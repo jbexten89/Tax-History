@@ -230,6 +230,7 @@
         <div><div class="l">SEP saves</div><div class="v" id="svSep"></div></div>
         <div><div class="l">Total tax saved</div><div class="v" id="svT"></div></div>
       </div>
+      <p class="note" id="svHint" style="margin-top:8px"></p>
       <p class="note" id="fNote"></p>
     </div>
     <div class="panel">
@@ -757,6 +758,8 @@ function render26(){
     `<tr class="total"><td>Net</td><td>${fmt(r.total)}</td><td>${fmt(P26.fedWH+P26.ohWH+P26.sdWH)}</td><td>${resultPill(r.net)}</td></tr>`;
   $("#fMini").innerHTML = `<b class="${net<0?"up":"down"}">${net<0?"Owe ":"Refund "}${fmt(Math.abs(net))}</b><span>${savK+savSep>0?"saving "+fmt(savK+savSep)+" in tax":"no changes yet"}</span>`;
   $("#svK").textContent = fmt(savK); $("#svSep").textContent = fmt(savSep); $("#svT").textContent = fmt(savK+savSep);
+  $("#svHint").textContent = (savK + savSep) ? "" : "These fill in when you use the 401(k) or SEP-IRA sliders below. Changing profit or filing status moves the result above, not these.";
+  $("#svHint").hidden = !!(savK + savSep);
   $("#fNote").innerHTML = `AGI ${fmt(r.agi)} · ${r.dedType} deduction ${fmt(r.ded)} (itemized est. ${fmt(r.itemized)} vs standard ${fmt(r.std)}) · taxable income ${fmt(r.ti)} · top bracket 24%.<br>` +
     `No underpayment penalty: withholding (${fmt(P26.fedWH)}) already exceeds your full ${Y[0]} tax (${fmt(D[Y[0]].fedTax)}). Estimates assume property tax ${fmt(P26.propTax)} and mortgage interest ${fmt(P26.mortInt)}; SEP savings shown are federal only.`;
   // ----- where every dollar goes -----
