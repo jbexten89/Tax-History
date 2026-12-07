@@ -621,7 +621,7 @@ const v$ = (x, f=fmt) => x ? f(x) : null, neg = x => x ? fmt(-x) : null;
 const FED_ROWS = [
   ["Filing status", d=>d.status], ["Dependent", d=>String(d.dep||"").split(" (")[0]],
   ["W-2 wages", d=>fmt(d.wages)], ["Interest", d=>v$(d.interest)], ["Dividends", d=>v$(d.divs)], ["Capital gain", d=>v$(d.capGain)],
-  ["Retirement plan distribution", d=>v$(d.pension)], ["Spouse's business", d=>v$(d.spouseC)], ["Partnership income", d=>v$(d.partnership)],
+  ["Retirement plan distribution", d=>v$(d.pension)], ["Other business income", d=>v$(d.spouseC)], ["Partnership income", d=>v$(d.partnership)],
   ["Excess HSA contribution", d=>v$(d.hsaIncome)], ["Retirement rollover (not taxed)", d=>v$(d.rollover), "sub"], ["Taxable state refund", d=>v$(d.stateRefund)],
   [()=> (TXT.bizLabel||"Business")+" profit", d=>fmt(d.schC)], ["Total income", d=>fmt(d.totalIncome), "total"],
   ["HSA deduction", d=>neg(d.hsaDed), "sub"], ["½ self-employment tax", d=>neg(d.halfSE), "sub"], ["SEP-IRA contribution", d=>neg(d.sepDed), "sub"],
