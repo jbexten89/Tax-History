@@ -189,6 +189,11 @@
   .tscroll table th:first-child,.tscroll table td:first-child{position:sticky;left:0;z-index:1;background:var(--panel);padding-left:18px;box-shadow:8px 0 8px -8px rgba(0,0,0,.8)}
   .tscroll table th:last-child,.tscroll table td:last-child{padding-right:18px}
   .detail table td:first-child{position:static;box-shadow:none}
+  .retbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--bg);margin:0 -16px 12px;padding:10px 16px 8px;box-shadow:0 8px 12px -10px rgba(0,0,0,.9)}
+  .retbar .tabs{flex-wrap:nowrap;overflow-x:auto;margin-bottom:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .retbar .tabs::-webkit-scrollbar{display:none}
+  .retbar .tab{flex:none;white-space:nowrap}
+  .retbar .rtype{margin-bottom:0}
   footer{color:var(--dim);font-size:12px;margin-top:40px}
 </style>
 </head>
@@ -313,8 +318,10 @@
   </section>
   <section class="view" id="v-ret" data-title="Returns">
   <h2 class="first">Year detail</h2>
+  <div class="retbar">
   <div class="tabs" id="tabs"></div>
   <div class="seg rtype" id="rtype"><button data-i="0" class="on">Federal</button><button data-i="1">Ohio</button><button data-i="2">School district</button></div>
+  </div>
   <div class="grid detail" id="detail"></div>
 
   <h2>Deductions</h2>
@@ -656,6 +663,7 @@ function detail(y){
     <div class="panel"><h4>Ohio IT 1040</h4>${oh}${d.est?`<p class="note">Estimate, not a filed return.</p>`:`<p class="note">Filed ${d.filed} · ${d.preparer}</p>`}</div>
     <div class="panel"><h4>School district SD 100</h4>${sd}</div>`;
   document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on", b.dataset.y===String(y)));
+  const on=document.querySelector(".tab.on"); if(on) on.scrollIntoView({block:"nearest",inline:"nearest"});
 }
 $("#tabs").innerHTML = Y.map(y=>`<button class="tab" data-y="${y}">${y}</button>`).join("");
 $("#tabs").addEventListener("click", e=>{ const v=e.target.dataset.y; if(v) detail(v==="est"?"est":+v); });
